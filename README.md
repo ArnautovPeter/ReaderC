@@ -82,8 +82,8 @@ rotation, and translator interaction require separate device verification.
 
 The workflow has read-only repository permissions and no deployment or publishing
 steps. Pull-request runs read the Gradle cache without writing it. No custom
-secrets or machine-specific SDK paths are required. Initial remote execution is
-pending publication of the repository files.
+secrets or machine-specific SDK paths are required. Check the workflow run or
+pull-request checks for the remote result of each revision.
 
 ## Run on a device
 
