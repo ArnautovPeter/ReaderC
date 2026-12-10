@@ -1,0 +1,27 @@
+# Build and editor state
+.gradle/
+.kotlin/
+**/build/
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+__pycache__/
+
+# Machine-specific configuration and credentials
+local.properties
+.env
+.env.*
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+
+# Private reading material and device output
+*.epub
+*.pdf
+*.apk
+*.aab
+*.log
+# Reviewed legal fixtures can be explicitly allowed when introduced.
