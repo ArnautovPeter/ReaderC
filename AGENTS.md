@@ -6,12 +6,15 @@ Build a maintainable Android app for reading local Chinese EPUBs. Optimize for c
 
 Initial scope:
 - Import DRM-free, reflowable EPUBs from the device.
-- Read chapters and restore the last reading position.
-- Show optional pinyin above Chinese text.
+- Manage a local library with covers, metadata, sorting, reading status, and collections.
+- Read with page/scroll navigation, contents, search, and restored reading position.
+- Save bookmarks, highlights, and notes against original publication text.
 - Select a sentence, adjust the selection, and send the text to an installed translator.
-- Support basic typography settings and themes.
+- Support typography, themes, and reading controls.
 
-Name recognition and underlining are deferred. Dictionaries, web imports, cloud sync, accounts, translation APIs, subscriptions, and other features are outside the initial scope unless explicitly requested.
+Build the everyday EPUB reader before Chinese-learning extensions. Quick-tap Chinese word/character selection and optional pinyin are later features, not prerequisites for the basic reader. Preserve adjustable long-press selection. EPUB-only remains the format scope unless the user explicitly expands it.
+
+Read-aloud, name recognition, and underlining are deferred. Dictionaries, web imports, cloud sync, accounts, translation APIs, subscriptions, and other features are outside the initial scope unless explicitly requested.
 
 Translator integration means handing selected text to an installed Android app. The receiving app controls its presentation; do not promise that every translator opens as a popup. Verify behavior on a device.
 
@@ -48,6 +51,8 @@ When unexpected work is discovered, stop expanding the task. Fix an immediate bl
 ## Architecture and dependencies
 
 Proposed stack: Kotlin, Jetpack Compose, an existing EPUB engine such as Readium, Room for structured local data, and DataStore for preferences. Validate EPUB engine selection and pinyin integration with a working prototype before treating them as settled architecture.
+
+Keep source-text selection, publication-relative locations, and reversible display transformations behind the reader boundary so future pinyin does not require changes throughout the library, search, progress, or annotations. Do not block basic reader development on a pinyin prototype.
 
 Start with one app module and clear packages. Introduce Gradle modules only when they enforce a useful boundary or solve a demonstrated build or ownership problem. Do not create one module per screen.
 
@@ -126,6 +131,8 @@ Record significant decisions in concise architecture decision records under `doc
 ## Verification
 
 Choose checks according to the risk and behavior changed. Do not add tests that merely repeat implementation details.
+
+Prefer one relevant verification pass after edits settle; repeat checks when new changes or failures justify it. Keep documentation and task updates concise. The user handles interactive phone testing unless they request automation; code checks must not be described as verified device behavior.
 
 Use automated tests for important deterministic behavior such as:
 - Sentence boundaries and original-text selection mapping.
