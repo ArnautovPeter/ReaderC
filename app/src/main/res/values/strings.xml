@@ -3,4 +3,12 @@
     <string name="app_name">ReaderC</string>
     <string name="app_description">A quiet place for your Chinese books.</string>
     <string name="reading_welcome">慢慢读，一句一句来。</string>
+    <string name="open_sample">Read a sample</string>
+    <string name="reader_back">Back</string>
+    <string name="reader_loading">Opening book…</string>
+    <string name="reader_error">This book could not be opened. Only unprotected, reflowable EPUBs are supported.</string>
+    <string name="reader_retry">Try again</string>
+    <string name="reader_chapter">Chapter %1$d of %2$d</string>
+    <string name="reader_previous">Previous chapter</string>
+    <string name="reader_next">Next chapter</string>
 </resources>

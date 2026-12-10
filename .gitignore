@@ -25,3 +25,4 @@ signing.properties
 *.aab
 *.log
 # Reviewed legal fixtures can be explicitly allowed when introduced.
+!app/src/main/assets/books/reading-sample.epub

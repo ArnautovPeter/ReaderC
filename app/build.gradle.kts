@@ -20,7 +20,10 @@ android {
         compose = true
     }
 
+    sourceSets.getByName("test").resources.directories.add("src/main/assets")
+
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -33,7 +36,15 @@ kotlin {
 }
 
 dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     implementation(platform("androidx.compose:compose-bom:2026.02.01"))
     implementation("androidx.activity:activity-compose:1.12.4")
     implementation("androidx.compose.material3:material3")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.0")
+    implementation("org.readium.kotlin-toolkit:readium-streamer:3.2.0")
+    implementation("org.readium.kotlin-toolkit:readium-navigator-web-reflowable:3.2.0")
+    implementation("org.jsoup:jsoup:1.21.2")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.16.1")
 }

@@ -6,7 +6,10 @@ pinyin and sending selected sentences to an installed translator.
 ## Current state
 
 The app builds and opens a minimal Compose welcome screen with light/dark system
-theme support. EPUB reading and translation are not implemented.
+theme support. “Read a sample” opens a bundled, original Chinese EPUB with chapter
+navigation. Device import, pinyin, and translator handoff are not implemented yet.
+The [provisional engine decision](docs/decisions/0001-epub-prototype.md) describes
+the isolated Readium integration and fixture provenance.
 
 ## Prerequisites
 
@@ -36,10 +39,9 @@ compiler 2.2.10. AGP provides Kotlin directly; do not also apply
 `org.jetbrains.kotlin.android`. Java and Kotlin bytecode target JVM 17.
 Compose libraries use BOM 2026.02.01; Activity Compose is pinned to 1.12.4.
 
-Lint passes with five warnings: newer Gradle, Compose BOM, and Activity Compose
-versions are available, the scaffold has no application icon, and data extraction
-rules are not yet defined. Backup is disabled in the manifest. These warnings
-are not suppressed.
+Lint reports dependency-update and scaffold warnings, including the missing
+application icon and data extraction rules. Backup is disabled in the manifest.
+These warnings are not suppressed.
 
 The minimum Android version is 8.0 (API 26); compile and target SDK are 36.
 
@@ -76,9 +78,11 @@ wrapper, and Android SDK 36 / build tools 36.0.0. Actions are pinned to commit
 SHAs; update their SHA and version comment together after reviewing the release.
 
 The workflow validates the wrapper, builds the debug APK, runs Android lint, and
-runs debug unit tests. There are no unit tests yet, so the test task currently
-reports `NO-SOURCE`; that is not evidence of runtime behavior. Device install,
-rotation, and translator interaction require separate device verification.
+runs debug unit tests. Tests cover publication HTML policy, the real fixture's
+chapter order and image, source preservation, and invalid/fixed-layout rejection.
+Parser integration tests use Robolectric on the JVM; they do not operate your
+phone. Rendering, selection, rotation, and translator interaction require
+separate device verification.
 
 The workflow has read-only repository permissions and no deployment or publishing
 steps. Pull-request runs read the Gradle cache without writing it. No custom
