@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ReaderC</string>
+    <string name="app_description">A quiet place for your Chinese books.</string>
+    <string name="reading_welcome">慢慢读，一句一句来。</string>
 </resources>

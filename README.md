@@ -5,9 +5,8 @@ pinyin and sending selected sentences to an installed translator.
 
 ## Current state
 
-The build foundation produces a debug APK. There is no activity or launcher
-screen yet; those belong to [task #3](https://github.com/ArnautovPeter/ReaderC/issues/3).
-EPUB reading and translation are not implemented.
+The app builds and opens a minimal Compose welcome screen with light/dark system
+theme support. EPUB reading and translation are not implemented.
 
 ## Prerequisites
 
@@ -35,7 +34,12 @@ key; APK bytes can differ across machines because debug keys differ.
 The project pins Gradle 9.1.0, Android Gradle Plugin 9.0.1, and Kotlin/Compose
 compiler 2.2.10. AGP provides Kotlin directly; do not also apply
 `org.jetbrains.kotlin.android`. Java and Kotlin bytecode target JVM 17.
-Compose UI dependencies will be introduced with the first screen.
+Compose libraries use BOM 2026.02.01; Activity Compose is pinned to 1.12.4.
+
+Lint passes with five warnings: newer Gradle, Compose BOM, and Activity Compose
+versions are available, the scaffold has no application icon, and data extraction
+rules are not yet defined. Backup is disabled in the manifest. These warnings
+are not suppressed.
 
 The minimum Android version is 8.0 (API 26); compile and target SDK are 36.
 
@@ -63,3 +67,17 @@ is in [docs/BACKLOG.md](docs/BACKLOG.md).
 
 Keep imported books, device logs, local SDK paths, build outputs, and signing
 credentials out of Git. CI and tests are added in subsequent focused tasks.
+
+## Run on a device
+
+Enable USB debugging, connect and authorize the device, then run:
+
+```sh
+adb devices
+./gradlew :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb shell am start -n io.github.arnautovpeter.readerc/.MainActivity
+```
+
+If multiple devices are connected, use `adb -s DEVICE_SERIAL` for each device
+command. Android platform tools must be installed and `adb` available on PATH.
