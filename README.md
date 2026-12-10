@@ -24,7 +24,7 @@ required. Use the checked-in wrapper on all machines and in CI.
 
 ```sh
 ./gradlew --version
-./gradlew :app:assembleDebug :app:lintDebug
+./gradlew :app:assembleDebug :app:lintDebug :app:testDebugUnitTest
 ```
 
 On Windows, use `gradlew.bat` instead. The APK is written to
@@ -66,7 +66,24 @@ Follow [AGENTS.md](AGENTS.md). Track implementation in
 is in [docs/BACKLOG.md](docs/BACKLOG.md).
 
 Keep imported books, device logs, local SDK paths, build outputs, and signing
-credentials out of Git. CI and tests are added in subsequent focused tasks.
+credentials out of Git.
+
+## Automated checks
+
+[Android checks](.github/workflows/android.yml) runs on pushes, pull requests, and
+manual dispatches. It uses an Ubuntu 24.04 runner, JDK 21, the pinned Gradle
+wrapper, and Android SDK 36 / build tools 36.0.0. Actions are pinned to commit
+SHAs; update their SHA and version comment together after reviewing the release.
+
+The workflow validates the wrapper, builds the debug APK, runs Android lint, and
+runs debug unit tests. There are no unit tests yet, so the test task currently
+reports `NO-SOURCE`; that is not evidence of runtime behavior. Device install,
+rotation, and translator interaction require separate device verification.
+
+The workflow has read-only repository permissions and no deployment or publishing
+steps. Pull-request runs read the Gradle cache without writing it. No custom
+secrets or machine-specific SDK paths are required. Initial remote execution is
+pending publication of the repository files.
 
 ## Run on a device
 
