@@ -21,27 +21,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.arnautovpeter.readerc.R
-import org.readium.navigator.common.Progression
-import org.readium.navigator.web.reflowable.ReflowableWebGoLocation
+import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.util.Url
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ReaderNavigationSheet(
     state: ReaderState.Ready,
+    location: Locator,
     onGoTo: (Url) -> Unit,
-    onProgress: (ReflowableWebGoLocation) -> Unit,
+    onProgress: (Locator) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val controller = state.rendition.controller ?: return
     val entries = remember(state.publication) { readerContents(state.publication.tableOfContents, state.publication.readingOrder) }
-    val location = controller.location
-    var draft by remember(location.href, location.progression) { mutableFloatStateOf(location.progression.value.toFloat()) }
+    var draft by remember(location.href, location.locations.progression) {
+        mutableFloatStateOf((location.locations.progression ?: 0.0).toFloat())
+    }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 24.dp)) {
             Text(stringResource(R.string.reader_chapter_position, (draft * 100).toInt()))
             Slider(value = draft, onValueChange = { draft = it }, onValueChangeFinished = {
-                onProgress(ReflowableWebGoLocation(location.href, progression = Progression(draft.toDouble())))
+                onProgress(location.copy(locations = Locator.Locations(progression = draft.toDouble()), text = Locator.Text()))
             })
             Text(stringResource(R.string.reader_contents))
             LazyColumn {

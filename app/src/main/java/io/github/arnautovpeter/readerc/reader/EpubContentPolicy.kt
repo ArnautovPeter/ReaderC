@@ -30,7 +30,7 @@ internal fun safePublicationHtml(bytes: ByteArray): ByteArray {
             // Readium's virtual hostnames contain underscores, invalid in CSP host sources.
             // Wildcard hosts with an exact trusted script path work; network access is denied separately.
             "default-src 'none'; " +
-                "script-src https://*/readium/navigator/web/internals/generated/reflowable-injectable-script.js " +
+                "script-src https://*/readium/scripts/readium-reflowable.js " +
                 "https://*/reader/selection.js; " +
                 "style-src 'unsafe-inline' 'self' https://*/readium/; " +
                 "img-src 'self' data:; font-src 'self' https://*/readium/fonts/; " +

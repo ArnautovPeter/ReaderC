@@ -4,7 +4,6 @@ package io.github.arnautovpeter.readerc.reader
 
 import org.json.JSONException
 import org.json.JSONObject
-import org.readium.navigator.web.reflowable.ReflowableWebGoLocation
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.util.Url
 
@@ -12,7 +11,7 @@ import org.readium.r2.shared.util.Url
 internal fun decodeReadingLocation(
     serialized: String?,
     resources: Set<Url>,
-): ReflowableWebGoLocation? {
+): Locator? {
     if (serialized == null) return null
     return try {
         val json = JSONObject(serialized)
@@ -26,7 +25,7 @@ internal fun decodeReadingLocation(
         if (locator.href !in resources) return null
         val progression = locator.locations.progression
         if (progression != null && (!progression.isFinite() || progression !in 0.0..1.0)) return null
-        ReflowableWebGoLocation(locator)
+        locator
     } catch (_: JSONException) {
         null
     } catch (_: IllegalArgumentException) {

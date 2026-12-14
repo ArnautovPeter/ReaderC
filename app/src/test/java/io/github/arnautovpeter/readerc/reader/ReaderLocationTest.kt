@@ -22,9 +22,9 @@ class ReaderLocationTest {
             "text":{"highlight":"湖面很安静","before":"朋友说：","after":"。"}}"""
         val restored = checkNotNull(decodeReadingLocation(saved, setOf(href)))
         assertEquals(href, restored.href)
-        assertEquals(0.42, restored.progression!!.value, 0.00001)
+        assertEquals(0.42, restored.locations.progression!!, 0.00001)
         // Text anchors are passed to Readium rather than being reduced to screen offsets.
-        org.junit.Assert.assertNotNull(restored.textAnchor)
+        org.junit.Assert.assertNotNull(restored.text.highlight)
     }
 
     @Test

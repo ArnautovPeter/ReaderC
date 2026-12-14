@@ -38,6 +38,7 @@ kotlin {
 }
 
 dependencies {
+    implementation("androidx.fragment:fragment-ktx:1.8.9")
     implementation("androidx.datastore:datastore-preferences:1.2.1")
     implementation("androidx.room:room-runtime:2.8.4")
     implementation("androidx.room:room-ktx:2.8.4")
@@ -49,7 +50,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.0")
     implementation("org.readium.kotlin-toolkit:readium-streamer:3.2.0")
-    implementation("org.readium.kotlin-toolkit:readium-navigator-web-reflowable:3.2.0")
+    implementation("org.readium.kotlin-toolkit:readium-navigator:3.2.0")
     implementation("org.jsoup:jsoup:1.21.2")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.16.1")

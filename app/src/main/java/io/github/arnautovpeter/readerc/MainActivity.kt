@@ -1,7 +1,6 @@
 package io.github.arnautovpeter.readerc
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -14,14 +13,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.fragment.app.FragmentActivity
 import io.github.arnautovpeter.readerc.library.BookRepository
 import io.github.arnautovpeter.readerc.library.LibraryDatabase
 import io.github.arnautovpeter.readerc.library.LibraryScreen
 import io.github.arnautovpeter.readerc.library.ReadingProgressStore
 import io.github.arnautovpeter.readerc.reader.ReaderScreen
 import io.github.arnautovpeter.readerc.reader.inspectEpub
+import io.github.arnautovpeter.readerc.reader.prepareReaderRestore
+import io.github.arnautovpeter.readerc.reader.removeRestoredReader
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     private val progress by lazy { ReadingProgressStore(LibraryDatabase.get(application).progress()) }
     private val repository by lazy {
         val app = application
@@ -29,7 +31,9 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        prepareReaderRestore(this)
         super.onCreate(savedInstanceState)
+        removeRestoredReader(this)
         enableEdgeToEdge()
         setContent {
             val colors =

@@ -47,7 +47,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
-import org.readium.navigator.web.reflowable.ReflowableWebRendition
+import org.readium.r2.navigator.epub.EpubNavigatorFragment
+import org.readium.r2.shared.publication.Link
 
 @Composable
 internal fun ReaderScreen(
@@ -71,6 +72,8 @@ internal fun ReaderScreen(
     val dark = isSystemInDarkTheme()
     KeepReaderAwake(options.keepScreenOn)
     if (showOptions) ReaderOptionsSheet(options, model::updateOptions, onDismiss = { showOptions = false })
+    var navigator by remember(bookId) { mutableStateOf<EpubNavigatorFragment?>(null) }
+    val location = navigator?.currentLocator?.collectAsStateWithLifecycle()?.value
     val scope = rememberCoroutineScope()
     Surface(color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -93,26 +96,32 @@ internal fun ReaderScreen(
 
                 is ReaderState.Ready -> {
                     if (current.bookId != bookId) return@Box
-                    val controller = current.rendition.controller
-                    LaunchedEffect(controller, options, dark) { model.applyOptions(current, options, dark) }
-                    SaveReadingPosition(bookId, current, model, progress)
+                    val controller = navigator
+                    controller?.let { SaveReadingPosition(bookId, it, model, progress) }
                     if (showNavigation) {
                         ReaderNavigationSheet(
                             current,
+                            location =
+                                location
+                                    ?: current.publication.locatorFromLink(current.publication.readingOrder.first())!!,
                             onGoTo = { url ->
                                 showNavigation = false
-                                scope.launch { controller?.goTo(url) }
+                                scope.launch {
+                                    controller?.go(
+                                        Link(href = url),
+                                        animated = true,
+                                    )
+                                }
                             },
                             onProgress = { location ->
                                 showNavigation = false
-                                scope.launch { controller?.goTo(location) }
+                                scope.launch { controller?.go(location, animated = true) }
                             },
                             onDismiss = { showNavigation = false },
                         )
                     }
-                    val inputListener = readerInputListener(controller, options.edgeTaps) { }
-                    key(current.rendition) {
-                        ReflowableWebRendition(current.rendition, modifier = Modifier.fillMaxSize(), inputListener = inputListener)
+                    key(current.publication) {
+                        ReaderNavigator(current, model, options, dark, Modifier.fillMaxSize(), onReady = { navigator = it })
                     }
                 }
             }
@@ -142,23 +151,23 @@ internal fun ReaderScreen(
                     }
                 }
                 val ready = state as? ReaderState.Ready
-                val controller = ready?.rendition?.controller
+                val controller = navigator
                 Surface(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), tonalElevation = 6.dp) {
                     Column {
                         if (ready != null) {
                             val order = ready.publication.readingOrder
-                            val index = order.indexOfFirst { it.url() == controller?.location?.href }.coerceAtLeast(0)
+                            val index = order.indexOfFirst { it.url() == location?.href }.coerceAtLeast(0)
                             Text(
                                 stringResource(R.string.reader_chapter, index + 1, order.size),
                                 Modifier.align(Alignment.CenterHorizontally),
                             )
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            TextButton(enabled = controller?.canMoveBackward == true, onClick = {
-                                scope.launch { controller?.moveBackward() }
+                            TextButton(enabled = controller != null, onClick = {
+                                scope.launch { controller?.goBackward(animated = true) }
                             }) { Text(stringResource(R.string.reader_previous_page)) }
-                            TextButton(enabled = controller?.canMoveForward == true, onClick = {
-                                scope.launch { controller?.moveForward() }
+                            TextButton(enabled = controller != null, onClick = {
+                                scope.launch { controller?.goForward(animated = true) }
                             }) { Text(stringResource(R.string.reader_next_page)) }
                         }
                     }
@@ -184,24 +193,23 @@ internal fun ReaderScreen(
 @Composable
 private fun SaveReadingPosition(
     bookId: String,
-    state: ReaderState.Ready,
+    navigator: EpubNavigatorFragment,
     model: ReadiumSession,
     progress: ReadingProgressStore,
 ) {
-    val controller = state.rendition.controller ?: return
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
     fun currentLocation() =
-        controller.location
-            .toLocator()
+        navigator.currentLocator.value
             .toJSON()
             .toString()
-    LaunchedEffect(controller, bookId) {
-        snapshotFlow { currentLocation() }.filterNotNull().distinctUntilChanged().sample(1000).collect { locator ->
-            model.savePosition(bookId, locator, progress)
+    LaunchedEffect(navigator, bookId) {
+        navigator.currentLocator.sample(1000).collect { locator ->
+            model.rememberLocation(locator)
+            model.savePosition(bookId, locator.toJSON().toString(), progress)
         }
     }
-    DisposableEffect(controller, bookId, lifecycle) {
+    DisposableEffect(navigator, bookId, lifecycle) {
         val observer =
             LifecycleEventObserver { _, event ->
                 if (event == Lifecycle.Event.ON_STOP) model.savePosition(bookId, currentLocation(), progress)
