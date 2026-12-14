@@ -2,6 +2,7 @@
 
 package io.github.arnautovpeter.readerc.reader
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +21,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +56,12 @@ internal fun ReaderScreen(
     LaunchedEffect(bookId) { model.openBook(bookId, repository, progress) }
     val state by model.state.collectAsStateWithLifecycle()
     val saveFailed by model.saveFailed.collectAsStateWithLifecycle()
+    val options by model.options.collectAsStateWithLifecycle()
+    val optionsFailed by model.optionsFailed.collectAsStateWithLifecycle()
+    var showOptions by remember { mutableStateOf(false) }
+    val dark = isSystemInDarkTheme()
+    KeepReaderAwake(options.keepScreenOn)
+    if (showOptions) ReaderOptionsSheet(options, model::updateOptions, onDismiss = { showOptions = false })
     val scope = rememberCoroutineScope()
     Surface(color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -63,9 +73,12 @@ internal fun ReaderScreen(
                         ?.metadata
                         ?.title
                         .orEmpty(),
+                    modifier = Modifier.weight(1f),
                     maxLines = 1,
                 )
             }
+            TextButton(onClick = { showOptions = true }) { Text(stringResource(R.string.reader_settings)) }
+            if (optionsFailed) Text(stringResource(R.string.reader_options_error), color = MaterialTheme.colorScheme.error)
             when (val current = state) {
                 ReaderState.Loading -> {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -88,6 +101,7 @@ internal fun ReaderScreen(
                 is ReaderState.Ready -> {
                     if (current.bookId != bookId) return@Column
                     val controller = current.rendition.controller
+                    LaunchedEffect(controller, options, dark) { model.applyOptions(current, options, dark) }
                     SaveReadingPosition(bookId, current, model, progress)
                     val order = current.publication.readingOrder
                     val index = order.indexOfFirst { it.url() == controller?.location?.href }.coerceAtLeast(0)

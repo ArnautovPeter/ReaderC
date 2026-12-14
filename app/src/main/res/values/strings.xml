@@ -20,4 +20,22 @@
     <string name="cancel">Cancel</string>
     <string name="ok">OK</string>
     <string name="progress_save_error">Could not save your reading position. Check available storage.</string>
+    <string name="reader_settings">Reading options</string>
+    <string name="reader_theme">Theme</string>
+    <string name="reader_font">Typeface</string>
+    <string name="reader_font_size">Text size</string>
+    <string name="reader_line_height">Line spacing</string>
+    <string name="reader_paragraph_spacing">Paragraph spacing</string>
+    <string name="reader_margins">Side margins</string>
+    <string name="reader_pages">Pages</string>
+    <string name="reader_scroll">Scroll</string>
+    <string name="reader_keep_awake">Keep screen on</string>
+    <string name="reader_system">System</string>
+    <string name="reader_paper">Paper</string>
+    <string name="reader_sepia">Sepia</string>
+    <string name="reader_dark">Dark</string>
+    <string name="reader_publisher">Publisher</string>
+    <string name="reader_serif">Serif</string>
+    <string name="reader_sans">Sans</string>
+    <string name="reader_options_error">Could not read or save reading options. Check available storage.</string>
 </resources>
