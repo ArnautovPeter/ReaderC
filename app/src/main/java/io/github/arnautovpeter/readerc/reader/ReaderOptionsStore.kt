@@ -25,6 +25,7 @@ internal data class ReaderOptions(
     val theme: ReaderTheme = ReaderTheme.System,
     val scroll: Boolean = false,
     val keepScreenOn: Boolean = false,
+    val edgeTaps: Boolean = true,
 ) {
     fun normalized() =
         copy(
@@ -60,6 +61,7 @@ internal class ReaderOptionsStore(
             values[theme] = next.theme.name
             values[scroll] = next.scroll
             values[keepScreenOn] = next.keepScreenOn
+            values[edgeTaps] = next.edgeTaps
         }
     }
 
@@ -73,6 +75,7 @@ internal class ReaderOptionsStore(
             theme = ReaderTheme.entries.find { it.name == values[theme] } ?: ReaderTheme.System,
             scroll = values[scroll] ?: false,
             keepScreenOn = values[keepScreenOn] ?: false,
+            edgeTaps = values[edgeTaps] ?: true,
         ).normalized()
 
     private companion object {
@@ -83,6 +86,7 @@ internal class ReaderOptionsStore(
         val font = stringPreferencesKey("font")
         val theme = stringPreferencesKey("theme")
         val scroll = booleanPreferencesKey("scroll")
+        val edgeTaps = booleanPreferencesKey("edge_taps")
         val keepScreenOn = booleanPreferencesKey("keep_screen_on")
     }
 }

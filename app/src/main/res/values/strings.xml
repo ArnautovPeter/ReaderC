@@ -38,4 +38,11 @@
     <string name="reader_serif">Serif</string>
     <string name="reader_sans">Sans</string>
     <string name="reader_options_error">Could not read or save reading options. Check available storage.</string>
+    <string name="reader_contents">Contents</string>
+    <string name="reader_chapter_position">Position in chapter: %1$d%%</string>
+    <string name="reader_contents_entry">%1$d. %2$s</string>
+    <string name="reader_edge_taps">Tap edges to turn pages</string>
+    <string name="reader_fullscreen">Hide controls</string>
+    <string name="reader_previous_page">Previous page</string>
+    <string name="reader_next_page">Next page</string>
 </resources>

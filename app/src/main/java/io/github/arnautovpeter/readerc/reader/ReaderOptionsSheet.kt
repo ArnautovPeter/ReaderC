@@ -76,6 +76,10 @@ internal fun ReaderOptionsSheet(
                 FilterChip(options.scroll, { onChange { it.copy(scroll = true) } }, { Text(stringResource(R.string.reader_scroll)) })
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(stringResource(R.string.reader_edge_taps))
+                Switch(options.edgeTaps, { value -> onChange { it.copy(edgeTaps = value) } })
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(stringResource(R.string.reader_keep_awake))
                 Switch(options.keepScreenOn, { value -> onChange { it.copy(keepScreenOn = value) } })
             }

@@ -2,10 +2,12 @@
 
 package io.github.arnautovpeter.readerc.reader
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,9 +23,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -59,25 +63,40 @@ internal fun ReaderScreen(
     val options by model.options.collectAsStateWithLifecycle()
     val optionsFailed by model.optionsFailed.collectAsStateWithLifecycle()
     var showOptions by remember { mutableStateOf(false) }
+    var showNavigation by remember { mutableStateOf(false) }
+    var controlsVisible by rememberSaveable(bookId) { mutableStateOf(true) }
+    BackHandler(!controlsVisible) { controlsVisible = true }
+    ReaderSystemBars(fullscreen = !controlsVisible)
     val dark = isSystemInDarkTheme()
     KeepReaderAwake(options.keepScreenOn)
     if (showOptions) ReaderOptionsSheet(options, model::updateOptions, onDismiss = { showOptions = false })
     val scope = rememberCoroutineScope()
     Surface(color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onBack) { Text(stringResource(R.string.reader_back)) }
-                Text(
-                    (state as? ReaderState.Ready)
-                        ?.publication
-                        ?.metadata
-                        ?.title
-                        .orEmpty(),
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                )
+            if (controlsVisible) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = onBack) { Text(stringResource(R.string.reader_back)) }
+                    Text(
+                        (state as? ReaderState.Ready)
+                            ?.publication
+                            ?.metadata
+                            ?.title
+                            .orEmpty(),
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                    )
+                }
             }
-            TextButton(onClick = { showOptions = true }) { Text(stringResource(R.string.reader_settings)) }
+            if (controlsVisible) {
+                FlowRow(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                    TextButton(onClick = { showOptions = true }) { Text(stringResource(R.string.reader_settings)) }
+                    TextButton(
+                        enabled = state is ReaderState.Ready,
+                        onClick = { showNavigation = true },
+                    ) { Text(stringResource(R.string.reader_contents)) }
+                    TextButton(onClick = { controlsVisible = false }) { Text(stringResource(R.string.reader_fullscreen)) }
+                }
+            }
             if (optionsFailed) Text(stringResource(R.string.reader_options_error), color = MaterialTheme.colorScheme.error)
             when (val current = state) {
                 ReaderState.Loading -> {
@@ -105,19 +124,38 @@ internal fun ReaderScreen(
                     SaveReadingPosition(bookId, current, model, progress)
                     val order = current.publication.readingOrder
                     val index = order.indexOfFirst { it.url() == controller?.location?.href }.coerceAtLeast(0)
-                    ReflowableWebRendition(current.rendition, modifier = Modifier.weight(1f))
+                    if (showNavigation) {
+                        ReaderNavigationSheet(
+                            current,
+                            onGoTo = { url ->
+                                showNavigation = false
+                                scope.launch { controller?.goTo(url) }
+                            },
+                            onProgress = { location ->
+                                showNavigation = false
+                                scope.launch { controller?.goTo(location) }
+                            },
+                            onDismiss = { showNavigation = false },
+                        )
+                    }
+                    val inputListener = readerInputListener(controller, options.edgeTaps) { controlsVisible = !controlsVisible }
+                    key(current.rendition) {
+                        ReflowableWebRendition(current.rendition, modifier = Modifier.weight(1f), inputListener = inputListener)
+                    }
                     if (saveFailed) Text(stringResource(R.string.progress_save_error), color = MaterialTheme.colorScheme.error)
-                    Text(
-                        stringResource(R.string.reader_chapter, index + 1, order.size),
-                        modifier = Modifier.align(Alignment.CenterHorizontally),
-                    )
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        TextButton(enabled = controller != null && index > 0, onClick = {
-                            scope.launch { controller?.goTo(order[index - 1].url()) }
-                        }) { Text(stringResource(R.string.reader_previous)) }
-                        TextButton(enabled = controller != null && index < order.lastIndex, onClick = {
-                            scope.launch { controller?.goTo(order[index + 1].url()) }
-                        }) { Text(stringResource(R.string.reader_next)) }
+                    if (controlsVisible) {
+                        Text(
+                            stringResource(R.string.reader_chapter, index + 1, order.size),
+                            modifier = Modifier.align(Alignment.CenterHorizontally),
+                        )
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            TextButton(enabled = controller?.canMoveBackward == true, onClick = {
+                                scope.launch { controller?.moveBackward() }
+                            }) { Text(stringResource(R.string.reader_previous_page)) }
+                            TextButton(enabled = controller?.canMoveForward == true, onClick = {
+                                scope.launch { controller?.moveForward() }
+                            }) { Text(stringResource(R.string.reader_next_page)) }
+                        }
                     }
                 }
             }
