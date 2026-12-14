@@ -125,24 +125,21 @@ internal fun ReaderScreen(
                         )
                     }
                     key(current.publication) {
-                        ReaderNavigator(current, model, options, dark, Modifier.fillMaxSize(), onReady = { navigator = it })
+                        ReaderNavigator(current, model, options, dark, Modifier.fillMaxSize().padding(bottom = 36.dp), onReady = {
+                            navigator =
+                                it
+                        })
                     }
                 }
             }
-            val totalProgress =
-                location
-                    ?.locations
-                    ?.totalProgression
-                    ?.takeIf { it.isFinite() }
-                    ?.toFloat()
-                    ?.coerceIn(0f, 1f) ?: 0f
-            if (location !=
+            val ready = state as? ReaderState.Ready
+            val bookProgress = ready?.let { bookProgress(it.positions, location) }
+            if (bookProgress !=
                 null
             ) {
-                LinearProgressIndicator(
-                    progress = { totalProgress },
-                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp),
-                )
+                Surface(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), color = readerPageColor(options, dark)) {
+                    ReaderProgressFooter(bookProgress)
+                }
             }
             if (controlsVisible) {
                 Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = { controlsVisible = false }) })
@@ -174,33 +171,8 @@ internal fun ReaderScreen(
                         }
                     }
                 }
-                val ready = state as? ReaderState.Ready
-                val controller = navigator
-                Surface(
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
-                ) {
-                    Column {
-                        if (ready != null) {
-                            val order = ready.publication.readingOrder
-                            val index = order.indexOfFirst { it.url() == location?.href }.coerceAtLeast(0)
-                            Text(
-                                stringResource(R.string.reader_chapter, index + 1, order.size),
-                                Modifier.align(Alignment.CenterHorizontally),
-                            )
-                        }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            TextButton(enabled = controller != null, onClick = {
-                                scope.launch { controller?.goBackward(animated = true) }
-                            }) { Text(stringResource(R.string.reader_previous_page)) }
-                            TextButton(enabled = controller != null, onClick = {
-                                scope.launch { controller?.goForward(animated = true) }
-                            }) { Text(stringResource(R.string.reader_next_page)) }
-                        }
-                    }
-                }
             } else {
-                TextButton(onClick = { controlsVisible = true }, modifier = Modifier.align(Alignment.BottomEnd)) {
+                TextButton(onClick = { controlsVisible = true }, modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 36.dp)) {
                     Text(stringResource(R.string.reader_open_controls))
                 }
             }

@@ -1,0 +1,74 @@
+package io.github.arnautovpeter.readerc.reader
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import io.github.arnautovpeter.readerc.R
+import org.readium.r2.shared.publication.Locator
+
+internal data class BookProgress(
+    val page: Int,
+    val pages: Int,
+    val fraction: Float,
+    val chapters: List<Float>,
+)
+
+internal fun bookProgress(
+    positions: List<List<Locator>>,
+    location: Locator?,
+): BookProgress? {
+    val count = positions.sumOf { it.size }
+    if (count == 0) return null
+    val fraction =
+        location
+            ?.locations
+            ?.totalProgression
+            ?.takeIf { it.isFinite() }
+            ?.coerceIn(0.0, 1.0)
+            ?.toFloat()
+            ?: ((location?.locations?.position ?: 1) - 1).toFloat().div(count).coerceIn(0f, 1f)
+    val page = (location?.locations?.position ?: (fraction * count).toInt().plus(1)).coerceIn(1, count)
+    var preceding = 0
+    val chapters =
+        positions.mapNotNull { chapter ->
+            val start = preceding.toFloat() / count
+            preceding += chapter.size
+            start.takeIf { chapter.isNotEmpty() }
+        }
+    return BookProgress(page, count, fraction, chapters)
+}
+
+@Composable
+internal fun ReaderProgressFooter(
+    progress: BookProgress,
+    modifier: Modifier = Modifier,
+) {
+    val color = MaterialTheme.colorScheme.onSurface
+    Column(modifier.padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(stringResource(R.string.reader_page_count, progress.page, progress.pages), style = MaterialTheme.typography.labelSmall)
+        Canvas(Modifier.fillMaxWidth().height(18.dp)) {
+            val inset = 4.dp.toPx()
+            val width = (size.width - 2 * inset).coerceAtLeast(0f)
+            val y = size.height / 2
+            drawLine(color.copy(alpha = 0.35f), Offset(inset, y), Offset(inset + width, y), 1.dp.toPx())
+            progress.chapters.filter { it > 0f && it < 1f }.forEach { chapter ->
+                val x = inset + chapter * width
+                drawLine(color.copy(alpha = 0.35f), Offset(x, y - 4.dp.toPx()), Offset(x, y + 4.dp.toPx()), 1.dp.toPx())
+            }
+            for (x in listOf(inset, inset + width)) {
+                drawLine(color.copy(alpha = 0.95f), Offset(x, y - 6.dp.toPx()), Offset(x, y + 6.dp.toPx()), 2.dp.toPx())
+            }
+            drawCircle(color.copy(alpha = 0.95f), 3.dp.toPx(), Offset(inset + progress.fraction * width, y))
+        }
+    }
+}

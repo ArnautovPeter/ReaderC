@@ -24,6 +24,7 @@ import org.readium.r2.navigator.preferences.FontFamily
 import org.readium.r2.navigator.preferences.Theme
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
+import org.readium.r2.shared.publication.services.positionsByReadingOrder
 import org.readium.r2.shared.util.getOrElse
 import java.io.IOException
 
@@ -36,6 +37,7 @@ internal sealed interface ReaderState {
         val bookId: String,
         val publication: Publication,
         val initialLocator: Locator?,
+        val positions: List<List<Locator>>,
     ) : ReaderState
 }
 
@@ -109,12 +111,13 @@ internal class ReadiumSession(
                     mutableOptions.value = options
                     val saved = progressWrites.withLock { progress.load(id) }
                     val location = decodeReadingLocation(saved, publication.readingOrder.map { it.url() }.toSet())
+                    val positions = withContext(Dispatchers.IO) { publication.positionsByReadingOrder() }
                     latestLocation = location
                     ownedPublication?.close()
                     ownedPublication = publication
                     candidate = null
                     repository.markOpened(id)
-                    mutableState.value = ReaderState.Ready(id, publication, location)
+                    mutableState.value = ReaderState.Ready(id, publication, location, positions)
                 } catch (_: IOException) {
                     mutableState.value = ReaderState.Failed
                 } catch (_: SQLiteException) {

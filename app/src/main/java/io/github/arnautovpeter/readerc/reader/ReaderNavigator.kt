@@ -4,6 +4,8 @@ package io.github.arnautovpeter.readerc.reader
 
 import android.view.View
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -122,19 +124,21 @@ internal fun ReaderNavigator(
     LaunchedEffect(navigator) {
         navigator.currentLocator.collect { selection = null }
     }
-    selection?.let { selected ->
-        ReaderSelectionPopup(selected) {
-            selection = null
-            navigator.clearSelection()
-        }
-    }
-    AndroidView(
-        modifier = modifier,
-        factory = { context ->
-            FragmentContainerView(context).apply {
-                id = View.generateViewId()
-                doOnAttach { if (!navigator.isAdded) manager.beginTransaction().add(id, navigator).commitNow() }
+    Box(modifier) {
+        selection?.let { selected ->
+            ReaderSelectionPopup(selected) {
+                selection = null
+                navigator.clearSelection()
             }
-        },
-    )
+        }
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { context ->
+                FragmentContainerView(context).apply {
+                    id = View.generateViewId()
+                    doOnAttach { if (!navigator.isAdded) manager.beginTransaction().add(id, navigator).commitNow() }
+                }
+            },
+        )
+    }
 }
