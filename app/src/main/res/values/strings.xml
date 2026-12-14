@@ -46,4 +46,8 @@
     <string name="reader_previous_page">Previous page</string>
     <string name="reader_next_page">Next page</string>
     <string name="reader_open_controls">Menu</string>
+    <string name="reader_copy">Copy</string>
+    <string name="reader_translate">Translate</string>
+    <string name="reader_dismiss_selection">Close</string>
+    <string name="reader_no_translator">No text translation app is available.</string>
 </resources>

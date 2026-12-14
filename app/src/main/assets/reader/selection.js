@@ -16,7 +16,25 @@
         return { start, end: start + (text.codePointAt(start) > 0xFFFF ? 2 : 1) };
     }
 
-    if (typeof module !== "undefined") module.exports = { characterRange };
+    const sentenceSegmenter = typeof Intl.Segmenter === "function"
+        ? new Intl.Segmenter("zh", { granularity: "sentence" }) : null;
+
+    function sentenceRange(text, offset) {
+        if (offset < 0 || offset >= text.length) return null;
+        if (sentenceSegmenter) {
+            const item = sentenceSegmenter.segment(text).containing(offset);
+            return { start: item.index, end: item.index + item.segment.length };
+        }
+        let start = offset, end = offset;
+        const terminator = /[。！？!?\n]/u;
+        while (start > 0 && !terminator.test(text[start - 1])) start--;
+        while (end < text.length && !terminator.test(text[end])) end++;
+        if (end < text.length) end++;
+        while (end < text.length && /[”’」』）]/u.test(text[end])) end++;
+        return { start, end };
+    }
+
+    if (typeof module !== "undefined") module.exports = { characterRange, sentenceRange };
     if (typeof document === "undefined") return;
 
     function hitCharacter(x, y, target) {
@@ -37,8 +55,47 @@
         return null;
     }
 
+    function expandSentence(range) {
+        const anchor = range.startContainer;
+        const block = anchor.parentElement.closest("p, li, h1, h2, h3, h4, h5, h6, blockquote, div") || anchor.parentElement;
+        const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+        const nodes = [];
+        let text = "", offset = null, node;
+        while ((node = walker.nextNode())) {
+            if (node.parentElement.closest("rt, rp, script, style")) continue;
+            if (node === anchor) offset = text.length + range.startOffset;
+            nodes.push({ node, start: text.length, end: text.length + node.data.length });
+            text += node.data;
+            if (text.length > 32768) return range;
+        }
+        if (offset === null) return range;
+        const bounds = sentenceRange(text, offset);
+        if (!bounds) return range;
+        const first = nodes.find(item => item.end > bounds.start);
+        const last = nodes.find(item => item.end >= bounds.end);
+        if (!first || !last) return range;
+        const sentence = document.createRange();
+        sentence.setStart(first.node, bounds.start - first.start);
+        sentence.setEnd(last.node, bounds.end - last.start);
+        return sentence;
+    }
+
+    function showActions(range, tappedRect) {
+        const fragment = range.cloneContents();
+        fragment.querySelectorAll("rt, rp, script, style").forEach(node => node.remove());
+        const text = fragment.textContent.trim();
+        if (!text || text.length > 8192) return;
+        window.readerSelection?.show(JSON.stringify({
+            text,
+            x: Math.max(0, Math.min(1, (tappedRect.left + tappedRect.right) / 2 / window.innerWidth)),
+            y: Math.max(0, Math.min(1, tappedRect.top / window.innerHeight)),
+        }));
+    }
+
+    let lastTap = null;
     let press = null;
     window.addEventListener("touchstart", event => {
+        window.readerSelection?.dismiss();
         const touch = event.touches.length === 1 ? event.touches[0] : null;
         press = touch ? { x: touch.clientX, y: touch.clientY, time: event.timeStamp, id: touch.identifier, moved: false } : null;
     }, { capture: true, passive: true });
@@ -54,12 +111,18 @@
         if (!start || start.moved || event.timeStamp - start.time >= 300) return;
         const touch = Array.from(event.changedTouches).find(t => t.identifier === start.id);
         if (!touch || Math.hypot(touch.clientX - start.x, touch.clientY - start.y) > 8) return;
-        const range = hitCharacter(touch.clientX, touch.clientY, event.target);
-        if (!range) return;
+        let range = hitCharacter(touch.clientX, touch.clientY, event.target);
+        if (!range) { lastTap = null; return; }
+        const tappedRect = range.getBoundingClientRect();
+        const doubleTap = lastTap && event.timeStamp - lastTap.time < 350 &&
+            Math.hypot(touch.clientX - lastTap.x, touch.clientY - lastTap.y) < 28;
+        lastTap = doubleTap ? null : { time: event.timeStamp, x: touch.clientX, y: touch.clientY };
+        if (doubleTap) range = expandSentence(range);
         const selection = window.getSelection();
         if (!selection) return;
         selection.removeAllRanges();
         selection.addRange(range);
+        showActions(range, tappedRect);
         // Consume only successful text taps, before Readium's page-turn handler.
         event.preventDefault();
         event.stopImmediatePropagation();

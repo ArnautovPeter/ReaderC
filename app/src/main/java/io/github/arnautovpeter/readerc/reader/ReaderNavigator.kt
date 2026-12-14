@@ -7,7 +7,11 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.doOnAttach
@@ -42,6 +46,9 @@ internal fun ReaderNavigator(
 ) {
     val activity = requireNotNull(LocalActivity.current as? FragmentActivity)
     val manager = activity.supportFragmentManager
+    var selection by remember(state.publication) { mutableStateOf<ReaderSelection?>(null) }
+    val scope = rememberCoroutineScope()
+    val bridge = remember(state.publication) { ReaderSelectionBridge(scope) { selection = it } }
     val navigator =
         remember(state.publication) {
             EpubNavigatorFactory(state.publication)
@@ -49,15 +56,25 @@ internal fun ReaderNavigator(
                     initialLocator = model.latestLocation ?: state.initialLocator,
                     initialPreferences = options.preferences(dark),
                     configuration =
-                        EpubNavigatorFragment.Configuration(
-                            servedAssets = listOf("reader/selection.js"),
-                            shouldApplyInsetsPadding = false,
-                        ),
+                        EpubNavigatorFragment
+                            .Configuration(
+                                servedAssets = listOf("reader/selection.js"),
+                                shouldApplyInsetsPadding = false,
+                            ).apply {
+                                val resources =
+                                    state.publication.readingOrder
+                                        .map { it.url().removeFragment() }
+                                        .toSet()
+                                registerJavascriptInterface("readerSelection") { resource ->
+                                    bridge.takeIf { resource.url().removeFragment() in resources }
+                                }
+                            },
                 ).instantiate(activity.classLoader, EpubNavigatorFragment::class.java.name) as EpubNavigatorFragment
         }
     DisposableEffect(navigator) {
         onReady(navigator)
         onDispose {
+            bridge.active = false
             model.rememberLocation(navigator.currentLocator.value)
             onReady(null)
             if (navigator.isAdded) manager.beginTransaction().remove(navigator).commitNowAllowingStateLoss()
@@ -100,6 +117,15 @@ internal fun ReaderNavigator(
             }
         navigator.addInputListener(input)
         onDispose { navigator.removeInputListener(input) }
+    }
+    LaunchedEffect(navigator) {
+        navigator.currentLocator.collect { selection = null }
+    }
+    selection?.let { selected ->
+        ReaderSelectionPopup(selected) {
+            selection = null
+            navigator.clearSelection()
+        }
     }
     AndroidView(
         modifier = modifier,
