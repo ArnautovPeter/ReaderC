@@ -40,5 +40,8 @@ jobs:
           cmdline-tools-version: '12266719'
           packages: platform-tools platforms;android-36 build-tools;36.0.0
 
+      - name: Check reader text input
+        run: node --test scripts/test_reader_selection.cjs
+
       - name: Build APK, run Android lint and unit tests
         run: ./gradlew :app:assembleDebug :app:lintDebug :app:testDebugUnitTest --no-daemon --console=plain

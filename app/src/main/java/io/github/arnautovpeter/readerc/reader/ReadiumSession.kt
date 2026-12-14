@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.arnautovpeter.readerc.library.BookRepository
 import io.github.arnautovpeter.readerc.library.ReadingProgressStore
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.readium.navigator.web.reflowable.ReflowableWebConfiguration
 import org.readium.navigator.web.reflowable.ReflowableWebGoLocation
 import org.readium.navigator.web.reflowable.ReflowableWebRenditionFactory
 import org.readium.navigator.web.reflowable.ReflowableWebRenditionState
@@ -121,7 +123,11 @@ internal class ReadiumSession(
                     }
                     val publication = checkNotNull(candidate)
                     val factory =
-                        ReflowableWebRenditionFactory(application, publication)
+                        ReflowableWebRenditionFactory(
+                            application,
+                            publication,
+                            ReflowableWebConfiguration(servedAssets = persistentListOf("reader/selection.js")),
+                        )
                             ?: throw IOException("Unsupported publication layout")
                     this@ReadiumSession.factory = factory
                     val options = optionsStore.options.first()
