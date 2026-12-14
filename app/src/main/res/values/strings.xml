@@ -45,4 +45,5 @@
     <string name="reader_fullscreen">Hide controls</string>
     <string name="reader_previous_page">Previous page</string>
     <string name="reader_next_page">Next page</string>
+    <string name="reader_open_controls">Menu</string>
 </resources>

@@ -64,66 +64,38 @@ internal fun ReaderScreen(
     val optionsFailed by model.optionsFailed.collectAsStateWithLifecycle()
     var showOptions by remember { mutableStateOf(false) }
     var showNavigation by remember { mutableStateOf(false) }
-    var controlsVisible by rememberSaveable(bookId) { mutableStateOf(true) }
-    BackHandler(!controlsVisible) { controlsVisible = true }
-    ReaderSystemBars(fullscreen = !controlsVisible)
+    var controlsVisible by rememberSaveable(bookId) { mutableStateOf(false) }
+    BackHandler(controlsVisible) { controlsVisible = false }
+    // Keep the viewport and system-bar state fixed while opening reader controls.
+    ReaderSystemBars(fullscreen = true)
     val dark = isSystemInDarkTheme()
     KeepReaderAwake(options.keepScreenOn)
     if (showOptions) ReaderOptionsSheet(options, model::updateOptions, onDismiss = { showOptions = false })
     val scope = rememberCoroutineScope()
     Surface(color = MaterialTheme.colorScheme.background) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            if (controlsVisible) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onBack) { Text(stringResource(R.string.reader_back)) }
-                    Text(
-                        (state as? ReaderState.Ready)
-                            ?.publication
-                            ?.metadata
-                            ?.title
-                            .orEmpty(),
-                        modifier = Modifier.weight(1f),
-                        maxLines = 1,
-                    )
-                }
-            }
-            if (controlsVisible) {
-                FlowRow(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                    TextButton(onClick = { showOptions = true }) { Text(stringResource(R.string.reader_settings)) }
-                    TextButton(
-                        enabled = state is ReaderState.Ready,
-                        onClick = { showNavigation = true },
-                    ) { Text(stringResource(R.string.reader_contents)) }
-                    TextButton(onClick = { controlsVisible = false }) { Text(stringResource(R.string.reader_fullscreen)) }
-                }
-            }
-            if (optionsFailed) Text(stringResource(R.string.reader_options_error), color = MaterialTheme.colorScheme.error)
+        Box(Modifier.fillMaxSize().safeDrawingPadding()) {
             when (val current = state) {
                 ReaderState.Loading -> {
-                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            CircularProgressIndicator()
-                            Text(stringResource(R.string.reader_loading))
-                        }
+                    Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator()
+                        Text(stringResource(R.string.reader_loading))
                     }
                 }
 
                 ReaderState.Failed -> {
-                    Column(Modifier.weight(1f).padding(24.dp), verticalArrangement = Arrangement.Center) {
+                    Column(Modifier.align(Alignment.Center).padding(24.dp)) {
                         Text(stringResource(R.string.reader_error))
-                        Button(
-                            onClick = { model.openBook(bookId, repository, progress, force = true) },
-                        ) { Text(stringResource(R.string.reader_retry)) }
+                        Button(onClick = { model.openBook(bookId, repository, progress, force = true) }) {
+                            Text(stringResource(R.string.reader_retry))
+                        }
                     }
                 }
 
                 is ReaderState.Ready -> {
-                    if (current.bookId != bookId) return@Column
+                    if (current.bookId != bookId) return@Box
                     val controller = current.rendition.controller
                     LaunchedEffect(controller, options, dark) { model.applyOptions(current, options, dark) }
                     SaveReadingPosition(bookId, current, model, progress)
-                    val order = current.publication.readingOrder
-                    val index = order.indexOfFirst { it.url() == controller?.location?.href }.coerceAtLeast(0)
                     if (showNavigation) {
                         ReaderNavigationSheet(
                             current,
@@ -138,16 +110,49 @@ internal fun ReaderScreen(
                             onDismiss = { showNavigation = false },
                         )
                     }
-                    val inputListener = readerInputListener(controller, options.edgeTaps) { controlsVisible = !controlsVisible }
+                    val inputListener = readerInputListener(controller, options.edgeTaps) { }
                     key(current.rendition) {
-                        ReflowableWebRendition(current.rendition, modifier = Modifier.weight(1f), inputListener = inputListener)
+                        ReflowableWebRendition(current.rendition, modifier = Modifier.fillMaxSize(), inputListener = inputListener)
                     }
-                    if (saveFailed) Text(stringResource(R.string.progress_save_error), color = MaterialTheme.colorScheme.error)
-                    if (controlsVisible) {
-                        Text(
-                            stringResource(R.string.reader_chapter, index + 1, order.size),
-                            modifier = Modifier.align(Alignment.CenterHorizontally),
-                        )
+                }
+            }
+            if (controlsVisible) {
+                Surface(Modifier.align(Alignment.TopCenter).fillMaxWidth(), tonalElevation = 6.dp, shadowElevation = 4.dp) {
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(onClick = onBack) { Text(stringResource(R.string.reader_back)) }
+                            Text(
+                                (state as? ReaderState.Ready)
+                                    ?.publication
+                                    ?.metadata
+                                    ?.title
+                                    .orEmpty(),
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                            )
+                        }
+                        FlowRow(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                            TextButton(onClick = { showOptions = true }) { Text(stringResource(R.string.reader_settings)) }
+                            TextButton(
+                                enabled = state is ReaderState.Ready,
+                                onClick = { showNavigation = true },
+                            ) { Text(stringResource(R.string.reader_contents)) }
+                            TextButton(onClick = { controlsVisible = false }) { Text(stringResource(R.string.reader_fullscreen)) }
+                        }
+                    }
+                }
+                val ready = state as? ReaderState.Ready
+                val controller = ready?.rendition?.controller
+                Surface(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), tonalElevation = 6.dp) {
+                    Column {
+                        if (ready != null) {
+                            val order = ready.publication.readingOrder
+                            val index = order.indexOfFirst { it.url() == controller?.location?.href }.coerceAtLeast(0)
+                            Text(
+                                stringResource(R.string.reader_chapter, index + 1, order.size),
+                                Modifier.align(Alignment.CenterHorizontally),
+                            )
+                        }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             TextButton(enabled = controller?.canMoveBackward == true, onClick = {
                                 scope.launch { controller?.moveBackward() }
@@ -157,6 +162,18 @@ internal fun ReaderScreen(
                             }) { Text(stringResource(R.string.reader_next_page)) }
                         }
                     }
+                }
+            } else {
+                TextButton(onClick = { controlsVisible = true }, modifier = Modifier.align(Alignment.BottomEnd)) {
+                    Text(stringResource(R.string.reader_open_controls))
+                }
+            }
+            if (optionsFailed || saveFailed) {
+                Surface(Modifier.align(Alignment.Center), tonalElevation = 6.dp) {
+                    Text(
+                        stringResource(if (optionsFailed) R.string.reader_options_error else R.string.progress_save_error),
+                        color = MaterialTheme.colorScheme.error,
+                    )
                 }
             }
         }
