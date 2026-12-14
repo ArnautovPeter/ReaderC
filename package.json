@@ -1,0 +1,10 @@
+{
+  "name": "readerc-reader-assets",
+  "private": true,
+  "scripts": {
+    "test": "node --test scripts/test_reader_selection.cjs scripts/test_reader_pinyin.cjs",
+    "vendor:pinyin": "node scripts/vendor_pinyin.cjs"
+  },
+  "dependencies": { "pinyin-pro": "3.29.5" },
+  "devDependencies": { "linkedom": "0.18.12" }
+}

@@ -26,3 +26,6 @@ signing.properties
 *.log
 # Reviewed legal fixtures can be explicitly allowed when introduced.
 !app/src/main/assets/books/reading-sample.epub
+
+# Reader asset build/test dependencies
+node_modules/
