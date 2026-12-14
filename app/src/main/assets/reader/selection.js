@@ -94,8 +94,24 @@
 
     let lastTap = null;
     let press = null;
+    let nativeSelection = false;
+    function showNativeActions() {
+        const selection = window.getSelection();
+        if (!selection || selection.isCollapsed || !selection.rangeCount) {
+            nativeSelection = false;
+            window.readerSelection?.dismiss();
+            return;
+        }
+        const range = selection.getRangeAt(0);
+        showActions(range, range.getBoundingClientRect());
+    }
+    document.addEventListener("selectionchange", () => {
+        if (press && performance.now() - press.time >= 300) nativeSelection = true;
+        if (nativeSelection) showNativeActions();
+    });
     window.addEventListener("touchstart", event => {
         window.readerSelection?.dismiss();
+        nativeSelection = nativeSelection && !window.getSelection()?.isCollapsed;
         const touch = event.touches.length === 1 ? event.touches[0] : null;
         press = touch ? { x: touch.clientX, y: touch.clientY, time: event.timeStamp, id: touch.identifier, moved: false } : null;
     }, { capture: true, passive: true });
@@ -108,7 +124,12 @@
     window.addEventListener("touchend", event => {
         const start = press;
         press = null;
-        if (!start || start.moved || event.timeStamp - start.time >= 300) return;
+        if (start && event.timeStamp - start.time >= 300) {
+            nativeSelection = true;
+            showNativeActions();
+            return;
+        }
+        if (!start || start.moved) return;
         const touch = Array.from(event.changedTouches).find(t => t.identifier === start.id);
         if (!touch || Math.hypot(touch.clientX - start.x, touch.clientY - start.y) > 8) return;
         let range = hitCharacter(touch.clientX, touch.clientY, event.target);

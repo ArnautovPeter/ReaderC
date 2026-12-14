@@ -25,6 +25,7 @@ function reader(texts = ["你好𠮷"], caretIndex = 0, caretOffset = 1) {
     const shown = [];
     const target = { closest: () => null };
     const document = {
+        addEventListener(name, callback) { listeners[name] = callback; },
         caretRangeFromPoint: () => ({ startContainer: node, startOffset: caretOffset }),
         createTreeWalker: () => { let i = 0; return { nextNode: () => nodes[i++] || null }; },
         createRange: () => ({
@@ -43,15 +44,15 @@ function reader(texts = ["你好𠮷"], caretIndex = 0, caretOffset = 1) {
         innerWidth: 400, innerHeight: 800,
         readerSelection: { show(payload) { shown.push(JSON.parse(payload)); }, dismiss() {} },
         addEventListener(name, callback) { listeners[name] = callback; },
-        getSelection: () => ({ removeAllRanges() { selected = null; }, addRange(range) { selected = range; } }),
+        getSelection: () => ({ isCollapsed: !selected, rangeCount: selected ? 1 : 0, getRangeAt: () => selected, removeAllRanges() { selected = null; }, addRange(range) { selected = range; } }),
     };
-    vm.runInNewContext(source, { window, document, Node: { TEXT_NODE: 3 }, NodeFilter: { SHOW_TEXT: 4 }, Intl });
+    vm.runInNewContext(source, { window, document, Node: { TEXT_NODE: 3 }, NodeFilter: { SHOW_TEXT: 4 }, performance: { now: () => 600 }, Intl });
     function event(timeStamp, x = 20, y = 20) {
         const touch = { identifier: 1, clientX: x, clientY: y };
         return { timeStamp, target, touches: [touch], changedTouches: [touch], prevented: false, stopped: false,
             preventDefault() { this.prevented = true; }, stopImmediatePropagation() { this.stopped = true; } };
     }
-    return { listeners, event, selected: () => selected, shown, target };
+    return { listeners, event, selected: () => selected, shown, target, nativeRange() { const range = document.createRange(); range.setStart(node, 0); range.setEnd(node, node.data.length); selected = range; } };
 }
 
 test('a fast text tap selects one original character and consumes the page-turn click', () => {
@@ -99,4 +100,16 @@ test('two fast taps select a sentence across inline text nodes and open actions 
     r.listeners.touchstart(r.event(180));
     r.listeners.touchend(r.event(250));
     assert.equal(r.shown[1].text, '他说：“你好！”');
+});
+
+test('native drag selection opens the app actions without consuming the long-hold gesture', () => {
+    const r = reader();
+    r.listeners.touchstart(r.event(0));
+    r.nativeRange();
+    r.listeners.selectionchange();
+    assert.equal(r.shown.at(-1).text, '你好𠮷');
+    const end = r.event(700);
+    r.listeners.touchend(end);
+    assert.equal(end.prevented, false);
+    assert.equal(r.shown.at(-1).text, '你好𠮷');
 });

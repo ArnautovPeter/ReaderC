@@ -1,8 +1,14 @@
 package io.github.arnautovpeter.readerc.reader
 
+import android.view.ActionMode
+import android.view.Menu
+import android.view.MenuItem
 import android.webkit.JavascriptInterface
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -10,6 +16,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -22,12 +30,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.arnautovpeter.readerc.R
 import io.github.arnautovpeter.readerc.translation.SelectedTextActions
+import io.github.arnautovpeter.readerc.translation.TranslatorController
+import io.github.arnautovpeter.readerc.translation.TranslatorPreferencesStore
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.json.JSONException
 import org.json.JSONObject
+import java.io.IOException
 import kotlin.math.roundToInt
 
 internal data class ReaderSelection(
@@ -76,8 +89,26 @@ internal fun ReaderSelectionPopup(
 ) {
     val context = LocalContext.current
     val actions = remember(context) { SelectedTextActions(context) }
-    var unavailable by remember(selection) { mutableStateOf(false) }
-    val chooserTitle = stringResource(R.string.reader_translate)
+    val preferences = remember(context) { TranslatorPreferencesStore(context) }
+    val scope = rememberCoroutineScope()
+    val dismiss by rememberUpdatedState(onDismiss)
+    val controller = remember(actions, preferences, selection.text) { TranslatorController(actions, preferences, scope) { dismiss() } }
+    val translator by controller.state.collectAsStateWithLifecycle()
+    if (translator.pickerOpen) {
+        AlertDialog(
+            onDismissRequest = controller::dismissPicker,
+            title = { Text(stringResource(R.string.reader_choose_translator)) },
+            text = {
+                LazyColumn {
+                    items(translator.targets, key = { it.component.flattenToString() }) { target ->
+                        TextButton(onClick = { controller.choose(selection.text, target) }) { Text(target.label) }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = controller::dismissPicker) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
     val gap = with(LocalDensity.current) { 8.dp.roundToPx() }
     val position =
         remember(selection, gap) {
@@ -112,18 +143,48 @@ internal fun ReaderSelectionPopup(
     ) {
         Surface(tonalElevation = 8.dp, shadowElevation = 8.dp) {
             Column {
-                Row {
+                FlowRow {
                     TextButton(onClick = {
                         actions.copy(selection.text)
                         onDismiss()
                     }) { Text(stringResource(R.string.reader_copy)) }
                     TextButton(onClick = {
-                        if (actions.translate(selection.text, chooserTitle)) onDismiss() else unavailable = true
+                        controller.request(selection.text)
                     }) { Text(stringResource(R.string.reader_translate)) }
+                    TextButton(
+                        onClick = { controller.request(selection.text, changeApp = true) },
+                    ) { Text(stringResource(R.string.reader_translator_app)) }
                     TextButton(onClick = onDismiss) { Text(stringResource(R.string.reader_dismiss_selection)) }
                 }
-                if (unavailable) Text(stringResource(R.string.reader_no_translator))
+                if (translator.unavailable) Text(stringResource(R.string.reader_no_translator))
+                if (translator.preferenceFailed) Text(stringResource(R.string.reader_translator_save_error))
             }
         }
     }
+}
+
+/** Keep native selection handles, but replace the platform menu with our selection popup. */
+internal class ReaderSelectionActionMode : ActionMode.Callback {
+    override fun onCreateActionMode(
+        mode: ActionMode,
+        menu: Menu,
+    ): Boolean {
+        menu.clear()
+        return true
+    }
+
+    override fun onPrepareActionMode(
+        mode: ActionMode,
+        menu: Menu,
+    ): Boolean {
+        menu.clear()
+        return true
+    }
+
+    override fun onActionItemClicked(
+        mode: ActionMode,
+        item: MenuItem,
+    ): Boolean = false
+
+    override fun onDestroyActionMode(mode: ActionMode) = Unit
 }

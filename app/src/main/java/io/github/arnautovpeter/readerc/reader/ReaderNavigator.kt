@@ -60,6 +60,7 @@ internal fun ReaderNavigator(
                             .Configuration(
                                 servedAssets = listOf("reader/selection.js"),
                                 shouldApplyInsetsPadding = false,
+                                selectionActionModeCallback = ReaderSelectionActionMode(),
                             ).apply {
                                 val resources =
                                     state.publication.readingOrder

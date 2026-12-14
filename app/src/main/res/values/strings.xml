@@ -50,4 +50,7 @@
     <string name="reader_translate">Translate</string>
     <string name="reader_dismiss_selection">Close</string>
     <string name="reader_no_translator">No text translation app is available.</string>
+    <string name="reader_choose_translator">Choose a translation app</string>
+    <string name="reader_translator_app">App</string>
+    <string name="reader_translator_save_error">Could not remember this app. Check available storage.</string>
 </resources>
