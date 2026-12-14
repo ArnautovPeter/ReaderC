@@ -17,6 +17,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -26,14 +27,18 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.arnautovpeter.readerc.R
+import io.github.arnautovpeter.readerc.library.BookRepository
 import kotlinx.coroutines.launch
 import org.readium.navigator.web.reflowable.ReflowableWebRendition
 
 @Composable
 internal fun ReaderScreen(
+    bookId: String,
+    repository: BookRepository,
     onBack: () -> Unit,
     model: ReadiumSession = viewModel(),
 ) {
+    LaunchedEffect(bookId) { model.openBook(bookId, repository) }
     val state by model.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     Surface(color = MaterialTheme.colorScheme.background) {
@@ -62,7 +67,9 @@ internal fun ReaderScreen(
                 ReaderState.Failed -> {
                     Column(Modifier.weight(1f).padding(24.dp), verticalArrangement = Arrangement.Center) {
                         Text(stringResource(R.string.reader_error))
-                        Button(onClick = model::openSample) { Text(stringResource(R.string.reader_retry)) }
+                        Button(
+                            onClick = { model.openBook(bookId, repository, force = true) },
+                        ) { Text(stringResource(R.string.reader_retry)) }
                     }
                 }
 

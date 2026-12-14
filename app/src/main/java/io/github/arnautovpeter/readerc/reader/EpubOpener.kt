@@ -1,6 +1,7 @@
 package io.github.arnautovpeter.readerc.reader
 
 import android.app.Application
+import io.github.arnautovpeter.readerc.library.BookDescription
 import org.readium.r2.shared.publication.Layout
 import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.publication.services.isProtected
@@ -20,11 +21,44 @@ import org.readium.r2.streamer.PublicationOpener
 import org.readium.r2.streamer.parser.DefaultPublicationParser
 import java.io.File
 import java.io.IOException
+import java.util.zip.ZipFile
+
+internal suspend fun inspectEpub(
+    application: Application,
+    file: File,
+): BookDescription {
+    val publication = openEpub(application, file)
+    return try {
+        BookDescription(
+            publication.metadata.title?.takeIf { it.isNotBlank() } ?: "Untitled book",
+            publication.metadata.authors
+                .mapNotNull { it.name }
+                .joinToString(", "),
+        )
+    } finally {
+        publication.close()
+    }
+}
 
 internal suspend fun openEpub(
     application: Application,
     file: File,
 ): Publication {
+    // Validate archive metadata before any entry is decompressed. Nothing is extracted.
+    ZipFile(file).use { archive ->
+        var total = 0L
+        var entries = 0
+        for (entry in archive.entries()) {
+            entries++
+            if (entries > 10000 || entry.name.startsWith("/") || entry.name.contains('\\') ||
+                entry.name.split('/').contains("..") || entry.size < 0 || entry.size > 32L * 1024 * 1024
+            ) {
+                throw IOException("Unsafe or oversized EPUB archive")
+            }
+            total += entry.size
+            if (total > 256L * 1024 * 1024) throw IOException("EPUB archive is too large")
+        }
+    }
     val http =
         object : HttpClient {
             override suspend fun stream(request: HttpRequest): HttpTry<HttpStreamResponse> =

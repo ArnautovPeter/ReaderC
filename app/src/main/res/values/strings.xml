@@ -11,4 +11,12 @@
     <string name="reader_chapter">Chapter %1$d of %2$d</string>
     <string name="reader_previous">Previous chapter</string>
     <string name="reader_next">Next chapter</string>
+    <string name="library_title">Your library</string>
+    <string name="library_import">Import EPUB</string>
+    <string name="library_empty">Import a book to start reading, or add the sample.</string>
+    <string name="library_remove">Remove</string>
+    <string name="library_remove_message">Remove “%1$s” from this library? The original file is kept.</string>
+    <string name="library_error">Could not complete the operation</string>
+    <string name="cancel">Cancel</string>
+    <string name="ok">OK</string>
 </resources>

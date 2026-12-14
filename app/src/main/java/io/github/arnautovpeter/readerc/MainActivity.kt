@@ -6,33 +6,26 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
+import io.github.arnautovpeter.readerc.library.BookRepository
+import io.github.arnautovpeter.readerc.library.LibraryDatabase
+import io.github.arnautovpeter.readerc.library.LibraryScreen
 import io.github.arnautovpeter.readerc.reader.ReaderScreen
+import io.github.arnautovpeter.readerc.reader.inspectEpub
 
 class MainActivity : ComponentActivity() {
+    private val repository by lazy {
+        val app = application
+        BookRepository(app, LibraryDatabase.get(app).books()) { file -> inspectEpub(app, file) }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -44,48 +37,14 @@ class MainActivity : ComponentActivity() {
                     lightColorScheme(background = Color(0xFFFAF8F1), onBackground = Color(0xFF252D27))
                 }
             MaterialTheme(colorScheme = colors) {
-                var reading by rememberSaveable { mutableStateOf(false) }
-                BackHandler(enabled = reading) { reading = false }
-                if (reading) {
-                    ReaderScreen(onBack = { reading = false })
+                var selectedBook by rememberSaveable { mutableStateOf<String?>(null) }
+                BackHandler(enabled = selectedBook != null) { selectedBook = null }
+                val id = selectedBook
+                if (id != null) {
+                    ReaderScreen(id, repository, onBack = { selectedBook = null })
                 } else {
-                    WelcomeScreen(onRead = { reading = true })
+                    LibraryScreen(repository, onRead = { selectedBook = it })
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun WelcomeScreen(onRead: () -> Unit) {
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .safeDrawingPadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(32.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineLarge,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = stringResource(R.string.reading_welcome),
-                style = MaterialTheme.typography.headlineSmall,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = stringResource(R.string.app_description),
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-            )
-            Button(onClick = onRead) {
-                Text(stringResource(R.string.open_sample))
             }
         }
     }

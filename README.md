@@ -6,8 +6,10 @@ pinyin and sending selected sentences to an installed translator.
 ## Current state
 
 The app builds and opens a minimal Compose welcome screen with light/dark system
-theme support. “Read a sample” opens a bundled, original Chinese EPUB with chapter
-navigation. Device import, pinyin, and translator handoff are not implemented yet.
+theme support. Import EPUBs through the device picker into a persistent local
+library, or add the original sample book. Imported files are copied privately,
+identified by content hash, and limited to 200 MiB. Removing a book deletes only
+the app copy. Pinyin and translator handoff are not implemented yet.
 The [provisional engine decision](docs/decisions/0001-epub-prototype.md) describes
 the isolated Readium integration and fixture provenance.
 
