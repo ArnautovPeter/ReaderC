@@ -3,21 +3,24 @@
 package io.github.arnautovpeter.readerc.reader
 
 import android.app.Application
+import android.database.sqlite.SQLiteException
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.arnautovpeter.readerc.library.BookRepository
+import io.github.arnautovpeter.readerc.library.ReadingProgressStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.readium.navigator.web.reflowable.ReflowableWebRenditionFactory
 import org.readium.navigator.web.reflowable.ReflowableWebRenditionState
 import org.readium.navigator.web.reflowable.preferences.ReflowableWebPreferences
 import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.util.getOrElse
-import java.io.File
 import java.io.IOException
 
 internal sealed interface ReaderState {
@@ -41,15 +44,20 @@ internal class ReadiumSession(
     private var ownedPublication: Publication? = null
     private var currentId: String? = null
     private var opening: Job? = null
+    private val progressWrites = Mutex()
+    private val mutableSaveFailed = MutableStateFlow(false)
+    val saveFailed = mutableSaveFailed.asStateFlow()
 
     fun openBook(
         id: String,
         repository: BookRepository,
+        progress: ReadingProgressStore,
         force: Boolean = false,
     ) {
         if (!force && currentId == id && (opening?.isActive == true || ownedPublication != null)) return
         opening?.cancel()
         currentId = id
+        mutableSaveFailed.value = false
         mutableState.value = ReaderState.Loading
         ownedPublication?.close()
         ownedPublication = null
@@ -65,8 +73,10 @@ internal class ReadiumSession(
                         ReflowableWebRenditionFactory(application, publication)
                             ?: throw IOException("Unsupported publication layout")
                     val settings = factory.createPreferencesEditor(ReflowableWebPreferences(scroll = true)).settings
+                    val saved = progressWrites.withLock { progress.load(id) }
+                    val location = decodeReadingLocation(saved, publication.readingOrder.map { it.url() }.toSet())
                     val rendition =
-                        factory.createRenditionState(settings).getOrElse {
+                        factory.createRenditionState(settings, initialLocation = location).getOrElse {
                             throw IOException("Cannot initialize reader")
                         }
                     ownedPublication?.close()
@@ -76,10 +86,29 @@ internal class ReadiumSession(
                     mutableState.value = ReaderState.Ready(id, publication, rendition)
                 } catch (_: IOException) {
                     mutableState.value = ReaderState.Failed
+                } catch (_: SQLiteException) {
+                    mutableState.value = ReaderState.Failed
                 } finally {
                     candidate?.close()
                 }
             }
+    }
+
+    fun savePosition(
+        bookId: String,
+        locator: String,
+        progress: ReadingProgressStore,
+    ) {
+        viewModelScope.launch {
+            progressWrites.withLock {
+                try {
+                    progress.save(bookId, locator)
+                    mutableSaveFailed.value = false
+                } catch (_: SQLiteException) {
+                    mutableSaveFailed.value = true
+                }
+            }
+        }
     }
 
     override fun onCleared() {

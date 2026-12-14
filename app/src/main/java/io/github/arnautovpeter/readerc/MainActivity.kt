@@ -17,10 +17,12 @@ import androidx.compose.ui.graphics.Color
 import io.github.arnautovpeter.readerc.library.BookRepository
 import io.github.arnautovpeter.readerc.library.LibraryDatabase
 import io.github.arnautovpeter.readerc.library.LibraryScreen
+import io.github.arnautovpeter.readerc.library.ReadingProgressStore
 import io.github.arnautovpeter.readerc.reader.ReaderScreen
 import io.github.arnautovpeter.readerc.reader.inspectEpub
 
 class MainActivity : ComponentActivity() {
+    private val progress by lazy { ReadingProgressStore(LibraryDatabase.get(application).progress()) }
     private val repository by lazy {
         val app = application
         BookRepository(app, LibraryDatabase.get(app).books()) { file -> inspectEpub(app, file) }
@@ -41,7 +43,7 @@ class MainActivity : ComponentActivity() {
                 BackHandler(enabled = selectedBook != null) { selectedBook = null }
                 val id = selectedBook
                 if (id != null) {
-                    ReaderScreen(id, repository, onBack = { selectedBook = null })
+                    ReaderScreen(id, repository, progress, onBack = { selectedBook = null })
                 } else {
                     LibraryScreen(repository, onRead = { selectedBook = it })
                 }

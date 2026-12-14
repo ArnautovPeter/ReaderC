@@ -17,17 +17,27 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.arnautovpeter.readerc.R
 import io.github.arnautovpeter.readerc.library.BookRepository
+import io.github.arnautovpeter.readerc.library.ReadingProgressStore
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
 import org.readium.navigator.web.reflowable.ReflowableWebRendition
 
@@ -35,11 +45,13 @@ import org.readium.navigator.web.reflowable.ReflowableWebRendition
 internal fun ReaderScreen(
     bookId: String,
     repository: BookRepository,
+    progress: ReadingProgressStore,
     onBack: () -> Unit,
     model: ReadiumSession = viewModel(),
 ) {
-    LaunchedEffect(bookId) { model.openBook(bookId, repository) }
+    LaunchedEffect(bookId) { model.openBook(bookId, repository, progress) }
     val state by model.state.collectAsStateWithLifecycle()
+    val saveFailed by model.saveFailed.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     Surface(color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -68,16 +80,19 @@ internal fun ReaderScreen(
                     Column(Modifier.weight(1f).padding(24.dp), verticalArrangement = Arrangement.Center) {
                         Text(stringResource(R.string.reader_error))
                         Button(
-                            onClick = { model.openBook(bookId, repository, force = true) },
+                            onClick = { model.openBook(bookId, repository, progress, force = true) },
                         ) { Text(stringResource(R.string.reader_retry)) }
                     }
                 }
 
                 is ReaderState.Ready -> {
+                    if (current.bookId != bookId) return@Column
                     val controller = current.rendition.controller
+                    SaveReadingPosition(bookId, current, model, progress)
                     val order = current.publication.readingOrder
                     val index = order.indexOfFirst { it.url() == controller?.location?.href }.coerceAtLeast(0)
                     ReflowableWebRendition(current.rendition, modifier = Modifier.weight(1f))
+                    if (saveFailed) Text(stringResource(R.string.progress_save_error), color = MaterialTheme.colorScheme.error)
                     Text(
                         stringResource(R.string.reader_chapter, index + 1, order.size),
                         modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -92,6 +107,40 @@ internal fun ReaderScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@OptIn(FlowPreview::class)
+@Composable
+private fun SaveReadingPosition(
+    bookId: String,
+    state: ReaderState.Ready,
+    model: ReadiumSession,
+    progress: ReadingProgressStore,
+) {
+    val controller = state.rendition.controller ?: return
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+
+    fun currentLocation() =
+        controller.location
+            .toLocator()
+            .toJSON()
+            .toString()
+    LaunchedEffect(controller, bookId) {
+        snapshotFlow { currentLocation() }.filterNotNull().distinctUntilChanged().sample(1000).collect { locator ->
+            model.savePosition(bookId, locator, progress)
+        }
+    }
+    DisposableEffect(controller, bookId, lifecycle) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_STOP) model.savePosition(bookId, currentLocation(), progress)
+            }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            model.savePosition(bookId, currentLocation(), progress)
         }
     }
 }
