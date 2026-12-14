@@ -3,6 +3,7 @@
 package io.github.arnautovpeter.readerc.reader
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,10 +12,12 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -32,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -75,7 +79,7 @@ internal fun ReaderScreen(
     var navigator by remember(bookId) { mutableStateOf<EpubNavigatorFragment?>(null) }
     val location = navigator?.currentLocator?.collectAsStateWithLifecycle()?.value
     val scope = rememberCoroutineScope()
-    Surface(color = MaterialTheme.colorScheme.background) {
+    Surface(color = readerPageColor(options, dark)) {
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
             when (val current = state) {
                 ReaderState.Loading -> {
@@ -125,8 +129,28 @@ internal fun ReaderScreen(
                     }
                 }
             }
+            val totalProgress =
+                location
+                    ?.locations
+                    ?.totalProgression
+                    ?.takeIf { it.isFinite() }
+                    ?.toFloat()
+                    ?.coerceIn(0f, 1f) ?: 0f
+            if (location !=
+                null
+            ) {
+                LinearProgressIndicator(
+                    progress = { totalProgress },
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp),
+                )
+            }
             if (controlsVisible) {
-                Surface(Modifier.align(Alignment.TopCenter).fillMaxWidth(), tonalElevation = 6.dp, shadowElevation = 4.dp) {
+                Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = { controlsVisible = false }) })
+                Surface(
+                    Modifier.align(Alignment.TopCenter).fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
+                    shadowElevation = 4.dp,
+                ) {
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             TextButton(onClick = onBack) { Text(stringResource(R.string.reader_back)) }
@@ -152,7 +176,10 @@ internal fun ReaderScreen(
                 }
                 val ready = state as? ReaderState.Ready
                 val controller = navigator
-                Surface(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), tonalElevation = 6.dp) {
+                Surface(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
+                ) {
                     Column {
                         if (ready != null) {
                             val order = ready.publication.readingOrder

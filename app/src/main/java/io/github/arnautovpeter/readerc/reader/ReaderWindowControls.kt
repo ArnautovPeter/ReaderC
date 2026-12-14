@@ -4,15 +4,19 @@ package io.github.arnautovpeter.readerc.reader
 
 import android.app.Activity
 import android.content.ContextWrapper
+import android.os.Build
+import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import org.readium.r2.navigator.preferences.Theme
 
 @Composable
 internal fun ReaderSystemBars(fullscreen: Boolean) {
@@ -23,6 +27,20 @@ internal fun ReaderSystemBars(fullscreen: Boolean) {
     DisposableEffect(activity, view, fullscreen) {
         val window = activity?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        val previousCutout = if (Build.VERSION.SDK_INT >= 28) window?.attributes?.layoutInDisplayCutoutMode else null
+        if (Build.VERSION.SDK_INT >= 28) {
+            window?.attributes =
+                window?.attributes?.apply {
+                    layoutInDisplayCutoutMode =
+                        if (Build.VERSION.SDK_INT >=
+                            30
+                        ) {
+                            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                        } else {
+                            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                        }
+                }
+        }
         val previousBehavior = controller?.systemBarsBehavior
         val statusVisible = ViewCompat.getRootWindowInsets(view)?.isVisible(WindowInsetsCompat.Type.statusBars()) ?: true
         val navigationVisible = ViewCompat.getRootWindowInsets(view)?.isVisible(WindowInsetsCompat.Type.navigationBars()) ?: true
@@ -33,6 +51,11 @@ internal fun ReaderSystemBars(fullscreen: Boolean) {
             controller?.show(WindowInsetsCompat.Type.systemBars())
         }
         onDispose {
+            if (Build.VERSION.SDK_INT >= 28 &&
+                previousCutout != null
+            ) {
+                window?.attributes = window?.attributes?.apply { layoutInDisplayCutoutMode = previousCutout }
+            }
             if (previousBehavior != null) controller?.systemBarsBehavior = previousBehavior
             if (statusVisible) {
                 controller?.show(
@@ -51,3 +74,16 @@ internal fun ReaderSystemBars(fullscreen: Boolean) {
         }
     }
 }
+
+internal fun readerPageColor(
+    options: ReaderOptions,
+    dark: Boolean,
+): Color =
+    Color(
+        when (options.theme) {
+            ReaderTheme.System -> if (dark) Theme.DARK.backgroundColor else Theme.LIGHT.backgroundColor
+            ReaderTheme.Dark -> Theme.DARK.backgroundColor
+            ReaderTheme.Paper -> Theme.LIGHT.backgroundColor
+            ReaderTheme.Sepia -> Theme.SEPIA.backgroundColor
+        },
+    )

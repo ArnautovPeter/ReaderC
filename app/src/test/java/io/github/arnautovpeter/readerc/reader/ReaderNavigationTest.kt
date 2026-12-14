@@ -22,8 +22,8 @@ class ReaderNavigationTest {
         val order = listOf(link("chapter.xhtml"), link("last.xhtml"))
         val contents = listOf(link("chapter.xhtml", "Chapter", listOf(link("chapter.xhtml#section", "Section"))), link("missing.xhtml"))
         val entries = readerContents(contents, order)
-        assertEquals(listOf("Chapter", "Section"), entries.map { it.title })
-        assertEquals(listOf(0, 1), entries.map { it.depth })
+        assertEquals(listOf("Chapter", "Section", "last.xhtml"), entries.map { it.title })
+        assertEquals(listOf(0, 1, 0), entries.map { it.depth })
         assertEquals("chapter.xhtml#section", entries[1].url.toString())
         assertEquals(order.map { it.url() }, readerContents(listOf(link("missing.xhtml")), order).map { it.url })
     }

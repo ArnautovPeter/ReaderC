@@ -22,7 +22,7 @@ internal fun readerContents(
     ) {
         if (depth > 32) return
         for (link in links) {
-            if (entries.size >= 2000) return
+            if (entries.size >= 10000) return
             if (link.url().removeFragment() in resources) {
                 entries += ContentsEntry(link.title ?: link.href.toString(), link.url(), depth)
             }
@@ -30,7 +30,8 @@ internal fun readerContents(
         }
     }
     append(contents, 0)
-    if (entries.isEmpty()) append(readingOrder, 0)
+    val listed = entries.map { it.url.removeFragment() }.toSet()
+    append(readingOrder.filter { it.url().removeFragment() !in listed }, 0)
     return entries
 }
 
