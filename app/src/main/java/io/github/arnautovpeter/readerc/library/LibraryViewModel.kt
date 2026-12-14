@@ -1,5 +1,6 @@
 package io.github.arnautovpeter.readerc.library
 
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -12,12 +13,21 @@ import java.io.IOException
 
 internal class LibraryViewModel(
     private val repository: BookRepository,
+    private val readingFraction: suspend (String) -> Float?,
 ) : ViewModel() {
     val books = repository.books.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     private val mutableBusy = MutableStateFlow(false)
     val busy = mutableBusy.asStateFlow()
     private val mutableError = MutableStateFlow<String?>(null)
     val error = mutableError.asStateFlow()
+
+    suspend fun details(book: Book): BookCardDetails =
+        try {
+            val preview = repository.preview(book)
+            BookCardDetails(preview.cover, preview.size, readingFraction(book.id), false)
+        } catch (_: IOException) {
+            BookCardDetails(null, "", null, true)
+        }
 
     fun import(uri: Uri) = perform { repository.importUri(uri) }
 
@@ -46,3 +56,10 @@ internal class LibraryViewModel(
         }
     }
 }
+
+internal data class BookCardDetails(
+    val cover: Bitmap?,
+    val size: String,
+    val progress: Float?,
+    val unavailable: Boolean,
+)

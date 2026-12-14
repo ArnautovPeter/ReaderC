@@ -34,4 +34,10 @@ class ReaderProgressTest {
         assertNull(bookProgress(emptyList(), null))
         assertEquals(1, bookProgress(listOf(listOf(location(1, 0.0))), null)!!.page)
     }
+
+    @Test
+    fun catalogSummaryRejectsCorruptOrInvalidProgress() {
+        assertEquals(0.42f, storedReadingFraction("""{"locations":{"totalProgression":0.42}}"""))
+        for (value in listOf(null, "bad json", "{}", """{"locations":{"totalProgression":2}}""")) assertNull(storedReadingFraction(value))
+    }
 }

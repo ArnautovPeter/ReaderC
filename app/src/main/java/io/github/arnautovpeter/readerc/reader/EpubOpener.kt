@@ -1,9 +1,12 @@
 package io.github.arnautovpeter.readerc.reader
 
 import android.app.Application
+import android.graphics.Bitmap
+import android.util.Size
 import io.github.arnautovpeter.readerc.library.BookDescription
 import org.readium.r2.shared.publication.Layout
 import org.readium.r2.shared.publication.Publication
+import org.readium.r2.shared.publication.services.coverFitting
 import org.readium.r2.shared.publication.services.isProtected
 import org.readium.r2.shared.util.Try
 import org.readium.r2.shared.util.asset.AssetRetriever
@@ -19,6 +22,7 @@ import org.readium.r2.shared.util.resource.map
 import org.readium.r2.shared.util.toUrl
 import org.readium.r2.streamer.PublicationOpener
 import org.readium.r2.streamer.parser.DefaultPublicationParser
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.util.zip.ZipFile
@@ -101,4 +105,21 @@ internal suspend fun openEpub(
         throw IOException("Only unprotected reflowable EPUBs are supported")
     }
     return publication
+}
+
+/** Bounded library thumbnail; original EPUB bytes are never modified. */
+internal suspend fun epubCover(
+    application: Application,
+    file: File,
+): ByteArray? {
+    val publication = openEpub(application, file)
+    return try {
+        val bitmap = publication.coverFitting(Size(240, 360)) ?: return null
+        ByteArrayOutputStream().use { output ->
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+            output.toByteArray()
+        }
+    } finally {
+        publication.close()
+    }
 }

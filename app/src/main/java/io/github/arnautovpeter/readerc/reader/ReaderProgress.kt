@@ -14,6 +14,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.arnautovpeter.readerc.R
+import org.json.JSONException
+import org.json.JSONObject
 import org.readium.r2.shared.publication.Locator
 
 internal data class BookProgress(
@@ -70,5 +72,16 @@ internal fun ReaderProgressFooter(
             }
             drawCircle(color.copy(alpha = 0.95f), 3.dp.toPx(), Offset(inset + progress.fraction * width, y))
         }
+    }
+}
+
+/** The catalog receives a scalar summary, never Readium locators or JSON interpretation. */
+internal fun storedReadingFraction(serialized: String?): Float? {
+    if (serialized == null) return null
+    return try {
+        val value = JSONObject(serialized).optJSONObject("locations")?.opt("totalProgression") as? Number ?: return null
+        value.toDouble().takeIf { it.isFinite() && it in 0.0..1.0 }?.toFloat()
+    } catch (_: JSONException) {
+        null
     }
 }

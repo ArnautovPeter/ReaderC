@@ -23,6 +23,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -37,9 +38,10 @@ import io.github.arnautovpeter.readerc.R
 @Composable
 internal fun LibraryScreen(
     repository: BookRepository,
+    readingFraction: suspend (String) -> Float?,
     onRead: (String) -> Unit,
 ) {
-    val model: LibraryViewModel = viewModel(factory = viewModelFactory { initializer { LibraryViewModel(repository) } })
+    val model: LibraryViewModel = viewModel(factory = viewModelFactory { initializer { LibraryViewModel(repository, readingFraction) } })
     val books by model.books.collectAsStateWithLifecycle()
     val busy by model.busy.collectAsStateWithLifecycle()
     val error by model.error.collectAsStateWithLifecycle()
@@ -63,16 +65,10 @@ internal fun LibraryScreen(
             }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (books.isEmpty() && !busy) Text(stringResource(R.string.library_empty), modifier = Modifier.padding(vertical = 32.dp))
-            LazyColumn(Modifier.weight(1f)) {
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(books, key = { it.id }) { book ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                        Column(Modifier.weight(1f).clickable { onRead(book.id) }.padding(vertical = 12.dp)) {
-                            Text(book.title, style = MaterialTheme.typography.titleMedium)
-                            if (book.author.isNotBlank()) Text(book.author, style = MaterialTheme.typography.bodyMedium)
-                        }
-                        TextButton(enabled = !busy, onClick = { removing = book }) { Text(stringResource(R.string.library_remove)) }
-                    }
-                    HorizontalDivider()
+                    val details by produceState<BookCardDetails?>(null, book.id) { value = model.details(book) }
+                    BookCard(book, details, enabled = !busy, onRead = { onRead(book.id) }, onRemove = { removing = book })
                 }
             }
         }

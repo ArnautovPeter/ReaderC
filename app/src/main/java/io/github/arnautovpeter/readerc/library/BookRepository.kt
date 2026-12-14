@@ -1,7 +1,10 @@
 package io.github.arnautovpeter.readerc.library
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
+import android.text.format.Formatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -16,11 +19,54 @@ internal class BookRepository(
     context: Context,
     private val dao: BookDao,
     private val inspect: suspend (File) -> BookDescription,
+    private val loadCover: suspend (File) -> ByteArray? = { null },
 ) {
     private val context = context.applicationContext
     private val directory = File(context.filesDir, "books")
     private val imports = Mutex()
     val books = dao.observeBooks()
+    private val covers = Mutex()
+    private val coverDirectory = File(context.cacheDir, "book-covers")
+
+    suspend fun preview(book: Book): BookFilePreview =
+        withContext(Dispatchers.IO) {
+            val source = file(book)
+            val bytes =
+                covers.withLock {
+                    val cached = File(coverDirectory, "${book.id}.png")
+                    if (cached.isFile && cached.length() <= 1024 * 1024) {
+                        cached.readBytes()
+                    } else {
+                        val cover =
+                            try {
+                                loadCover(source)?.takeIf { it.size <= 1024 * 1024 }
+                            } catch (_: IOException) {
+                                null
+                            }
+                        // Optional cache failure must not make an imported book unreadable.
+                        try {
+                            coverDirectory.mkdirs()
+                            val temporary = File.createTempFile("cover-", ".tmp", coverDirectory)
+                            try {
+                                temporary.writeBytes(cover ?: byteArrayOf())
+                                temporary.renameTo(cached)
+                            } finally {
+                                temporary.delete()
+                            }
+                        } catch (_: IOException) {
+                            // The next display can retry the cache.
+                        }
+                        cover
+                    }
+                }
+            BookFilePreview(
+                bytes
+                    ?.takeIf {
+                        it.isNotEmpty()
+                    }?.let { BitmapFactory.decodeByteArray(it, 0, it.size) },
+                Formatter.formatShortFileSize(context, source.length()),
+            )
+        }
 
     suspend fun get(id: String): Book = dao.get(id) ?: throw IOException("Book not found")
 
@@ -101,3 +147,8 @@ internal class BookRepository(
         private const val MAX_BOOK_BYTES = 200L * 1024 * 1024
     }
 }
+
+internal data class BookFilePreview(
+    val cover: Bitmap?,
+    val size: String,
+)

@@ -19,15 +19,19 @@ import io.github.arnautovpeter.readerc.library.LibraryDatabase
 import io.github.arnautovpeter.readerc.library.LibraryScreen
 import io.github.arnautovpeter.readerc.library.ReadingProgressStore
 import io.github.arnautovpeter.readerc.reader.ReaderScreen
+import io.github.arnautovpeter.readerc.reader.epubCover
 import io.github.arnautovpeter.readerc.reader.inspectEpub
 import io.github.arnautovpeter.readerc.reader.prepareReaderRestore
 import io.github.arnautovpeter.readerc.reader.removeRestoredReader
+import io.github.arnautovpeter.readerc.reader.storedReadingFraction
 
 class MainActivity : FragmentActivity() {
     private val progress by lazy { ReadingProgressStore(LibraryDatabase.get(application).progress()) }
     private val repository by lazy {
         val app = application
-        BookRepository(app, LibraryDatabase.get(app).books()) { file -> inspectEpub(app, file) }
+        BookRepository(app, LibraryDatabase.get(app).books(), inspect = { file ->
+            inspectEpub(app, file)
+        }, loadCover = { file -> epubCover(app, file) })
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,7 +53,10 @@ class MainActivity : FragmentActivity() {
                 if (id != null) {
                     ReaderScreen(id, repository, progress, onBack = { selectedBook = null })
                 } else {
-                    LibraryScreen(repository, onRead = { selectedBook = it })
+                    LibraryScreen(repository, readingFraction = { id -> storedReadingFraction(progress.load(id)) }, onRead = {
+                        selectedBook =
+                            it
+                    })
                 }
             }
         }

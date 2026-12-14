@@ -54,4 +54,10 @@
     <string name="reader_translator_app">App</string>
     <string name="reader_translator_save_error">Could not remember this app. Check available storage.</string>
     <string name="reader_page_count">%1$d/%2$d</string>
+    <string name="library_epub_size">EPUB %1$s</string>
+    <string name="library_file_unavailable">File unavailable</string>
+    <string name="library_finished">Finished</string>
+    <string name="library_reading">Reading</string>
+    <string name="library_not_started">Not started</string>
+    <string name="library_book_menu">More</string>
 </resources>
