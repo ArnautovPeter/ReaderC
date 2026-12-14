@@ -27,6 +27,7 @@ internal data class ReaderOptions(
     val keepScreenOn: Boolean = false,
     val edgeTaps: Boolean = true,
     val showPageCounter: Boolean = false,
+    val pinyin: Boolean = false,
 ) {
     fun normalized() =
         copy(
@@ -64,6 +65,7 @@ internal class ReaderOptionsStore(
             values[keepScreenOn] = next.keepScreenOn
             values[edgeTaps] = next.edgeTaps
             values[showPageCounter] = next.showPageCounter
+            values[pinyin] = next.pinyin
         }
     }
 
@@ -79,6 +81,7 @@ internal class ReaderOptionsStore(
             keepScreenOn = values[keepScreenOn] ?: false,
             edgeTaps = values[edgeTaps] ?: true,
             showPageCounter = values[showPageCounter] ?: false,
+            pinyin = values[pinyin] ?: false,
         ).normalized()
 
     private companion object {
@@ -89,6 +92,7 @@ internal class ReaderOptionsStore(
         val font = stringPreferencesKey("font")
         val theme = stringPreferencesKey("theme")
         val scroll = booleanPreferencesKey("scroll")
+        val pinyin = booleanPreferencesKey("pinyin")
         val showPageCounter = booleanPreferencesKey("show_page_counter")
         val edgeTaps = booleanPreferencesKey("edge_taps")
         val keepScreenOn = booleanPreferencesKey("keep_screen_on")

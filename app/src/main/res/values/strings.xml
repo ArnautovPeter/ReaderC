@@ -61,4 +61,7 @@
     <string name="library_not_started">Not started</string>
     <string name="library_book_menu">More</string>
     <string name="reader_show_page_counter">Show page counter while reading</string>
+    <string name="reader_pinyin">Pinyin (experimental)</string>
+    <string name="reader_pinyin_note">Offline pronunciation above Chinese characters. Readings may be ambiguous or incorrect.</string>
+    <string name="reader_pinyin_error">Pinyin could not be generated for this chapter. The original text is still readable.</string>
 </resources>

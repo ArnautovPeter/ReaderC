@@ -46,6 +46,11 @@ internal fun ReaderOptionsSheet(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(stringResource(R.string.reader_settings))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(stringResource(R.string.reader_pinyin))
+                Switch(options.pinyin, { value -> onChange { it.copy(pinyin = value) } })
+            }
+            Text(stringResource(R.string.reader_pinyin_note), style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.reader_theme))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ReaderTheme.entries.forEach { theme ->

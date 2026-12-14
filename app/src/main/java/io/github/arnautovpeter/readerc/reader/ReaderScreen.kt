@@ -53,6 +53,7 @@ import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.shared.publication.Link
+import org.readium.r2.shared.publication.Locator
 
 @Composable
 internal fun ReaderScreen(
@@ -101,7 +102,7 @@ internal fun ReaderScreen(
                 is ReaderState.Ready -> {
                     if (current.bookId != bookId) return@Box
                     val controller = navigator
-                    controller?.let { SaveReadingPosition(bookId, it, model, progress) }
+                    controller?.let { SaveReadingPosition(bookId, it, model, progress, options.pinyin) }
                     if (showNavigation) {
                         ReaderNavigationSheet(
                             current,
@@ -235,17 +236,26 @@ private fun SaveReadingPosition(
     navigator: EpubNavigatorFragment,
     model: ReadiumSession,
     progress: ReadingProgressStore,
+    pinyin: Boolean,
 ) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
-    fun currentLocation() =
-        navigator.currentLocator.value
-            .toJSON()
-            .toString()
-    LaunchedEffect(navigator, bookId) {
-        navigator.currentLocator.sample(1000).collect { locator ->
-            model.rememberLocation(locator)
-            model.savePosition(bookId, locator.toJSON().toString(), progress)
+    var anchored by remember(navigator) { mutableStateOf<Locator?>(null) }
+
+    fun currentLocation(): String {
+        val current = navigator.currentLocator.value
+        return (
+            anchored?.takeIf {
+                it.href == current.href && it.locations.progression == current.locations.progression
+            } ?: current
+        ).toJSON().toString()
+    }
+    LaunchedEffect(navigator, bookId, pinyin) {
+        navigator.currentLocator.sample(1000).collect { location ->
+            val saved = if (pinyin) mergeReadingAnchor(location, navigator.firstVisibleElementLocator()) else location
+            anchored = saved
+            model.rememberLocation(saved)
+            model.savePosition(bookId, saved.toJSON().toString(), progress)
         }
     }
     DisposableEffect(navigator, bookId, lifecycle) {

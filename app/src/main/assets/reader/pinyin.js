@@ -66,10 +66,28 @@
     document.head.appendChild(style);
     const yieldWork = () => new Promise(resolve => setTimeout(resolve, 0));
     const renderer = createPinyinRenderer(document, text => window.pinyinPro.pinyin(text, { type: 'all', traditional: true }), yieldWork);
+    let libraryPromise = null;
+    function loadDictionary() {
+        if (window.pinyinPro) return Promise.resolve();
+        if (!libraryPromise) libraryPromise = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = 'https://readium_assets/reader/vendor/pinyin-pro-3.29.5.js';
+            script.onload = resolve;
+            script.onerror = () => { libraryPromise = null; script.remove(); reject(new Error('Pinyin dictionary unavailable')); };
+            document.head.appendChild(script);
+        });
+        return libraryPromise;
+    }
     window.readerPinyin = {
         async apply() {
             const enabled = window.readerPinyinConfig?.enabled() === true;
-            try { await renderer.setEnabled(enabled); window.readerPinyinConfig?.ready(enabled); }
+            try {
+                if (enabled) await loadDictionary();
+                // A toggle may change while the local asset is loading.
+                if ((window.readerPinyinConfig?.enabled() === true) !== enabled) return window.readerPinyin.apply();
+                await renderer.setEnabled(enabled);
+                window.readerPinyinConfig?.ready(enabled);
+            }
             catch (_) { window.readerPinyinConfig?.failed(); }
         },
     };

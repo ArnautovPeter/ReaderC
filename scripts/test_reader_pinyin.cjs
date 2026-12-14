@@ -66,3 +66,16 @@ test('bad library alignment leaves the source readable and rolls annotation back
     assert.equal(doc.body.textContent, '你好');
     assert.equal(doc.querySelectorAll('[data-reader-pinyin-root]').length, 0);
 });
+
+test('disabled browser setup does not load the dictionary or annotate the document', async () => {
+    const fs = require('node:fs');
+    const vm = require('node:vm');
+    const path = require('node:path');
+    const doc = fixture('<p>你好</p>');
+    const window = { readerPinyinConfig: { enabled: () => false, ready() {}, failed() { throw new Error('unexpected failure'); } } };
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../app/src/main/assets/reader/pinyin.js'), 'utf8'), { document: doc, window, setTimeout });
+    await window.readerPinyin.apply();
+    assert.equal(doc.querySelectorAll('script').length, 0);
+    assert.equal(doc.querySelectorAll('ruby').length, 0);
+    assert.equal(doc.body.textContent, '你好');
+});

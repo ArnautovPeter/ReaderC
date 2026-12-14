@@ -31,16 +31,18 @@ internal fun safePublicationHtml(bytes: ByteArray): ByteArray {
             // Wildcard hosts with an exact trusted script path work; network access is denied separately.
             "default-src 'none'; " +
                 "script-src https://*/readium/scripts/readium-reflowable.js " +
-                "https://*/reader/selection.js; " +
+                "https://*/reader/selection.js https://*/reader/pinyin.js https://*/reader/vendor/pinyin-pro-3.29.5.js; " +
                 "style-src 'unsafe-inline' 'self' https://*/readium/; " +
                 "img-src 'self' data:; font-src 'self' https://*/readium/fonts/; " +
                 "connect-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'",
         )
-    document
-        .head()
-        .appendElement("script")
-        .attr("src", "https://readium_assets/reader/selection.js")
-        .attr("defer", "defer")
+    for (asset in listOf("reader/pinyin.js", "reader/selection.js")) {
+        document
+            .head()
+            .appendElement("script")
+            .attr("src", "https://readium_assets/$asset")
+            .attr("defer", "defer")
+    }
     document.outputSettings().syntax(Document.OutputSettings.Syntax.xml).charset(Charsets.UTF_8)
     return document.outerHtml().toByteArray(Charsets.UTF_8)
 }
