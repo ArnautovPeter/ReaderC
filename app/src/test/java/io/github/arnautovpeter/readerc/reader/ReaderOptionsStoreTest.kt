@@ -27,8 +27,9 @@ class ReaderOptionsStoreTest {
             val first =
                 ReaderOptionsStore(PreferenceDataStoreFactory.create(scope = CoroutineScope(Dispatchers.IO + job), produceFile = { file }))
             assertFalse(first.options.first().scroll)
+            assertFalse(first.options.first().showPageCounter)
             first.update { it.copy(theme = ReaderTheme.Sepia, fontSize = 1.8f) }
-            first.update { it.copy(scroll = true, keepScreenOn = true) }
+            first.update { it.copy(scroll = true, keepScreenOn = true, showPageCounter = true) }
             job.cancelAndJoin()
             val nextJob = SupervisorJob()
             try {
@@ -37,7 +38,7 @@ class ReaderOptionsStoreTest {
                         PreferenceDataStoreFactory.create(scope = CoroutineScope(Dispatchers.IO + nextJob), produceFile = { file }),
                     )
                 assertEquals(
-                    ReaderOptions(theme = ReaderTheme.Sepia, fontSize = 1.8f, scroll = true, keepScreenOn = true),
+                    ReaderOptions(theme = ReaderTheme.Sepia, fontSize = 1.8f, scroll = true, keepScreenOn = true, showPageCounter = true),
                     next.options.first(),
                 )
             } finally {

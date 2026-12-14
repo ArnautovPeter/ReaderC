@@ -75,15 +75,23 @@ internal fun ReaderSystemBars(fullscreen: Boolean) {
     }
 }
 
+private fun readerTheme(
+    options: ReaderOptions,
+    dark: Boolean,
+): Theme =
+    when (options.theme) {
+        ReaderTheme.System -> if (dark) Theme.DARK else Theme.LIGHT
+        ReaderTheme.Dark -> Theme.DARK
+        ReaderTheme.Paper -> Theme.LIGHT
+        ReaderTheme.Sepia -> Theme.SEPIA
+    }
+
 internal fun readerPageColor(
     options: ReaderOptions,
     dark: Boolean,
-): Color =
-    Color(
-        when (options.theme) {
-            ReaderTheme.System -> if (dark) Theme.DARK.backgroundColor else Theme.LIGHT.backgroundColor
-            ReaderTheme.Dark -> Theme.DARK.backgroundColor
-            ReaderTheme.Paper -> Theme.LIGHT.backgroundColor
-            ReaderTheme.Sepia -> Theme.SEPIA.backgroundColor
-        },
-    )
+): Color = Color(readerTheme(options, dark).backgroundColor)
+
+internal fun readerTextColor(
+    options: ReaderOptions,
+    dark: Boolean,
+): Color = Color(readerTheme(options, dark).contentColor)

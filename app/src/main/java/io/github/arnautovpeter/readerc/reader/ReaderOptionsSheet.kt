@@ -37,7 +37,8 @@ internal fun ReaderOptionsSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = readerPageColor(options, isSystemInDarkTheme()).copy(alpha = 0.8f),
+        containerColor = readerPageColor(options, isSystemInDarkTheme()),
+        contentColor = readerTextColor(options, isSystemInDarkTheme()),
         scrimColor = Color.Transparent,
     ) {
         Column(
@@ -80,6 +81,10 @@ internal fun ReaderOptionsSheet(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(!options.scroll, { onChange { it.copy(scroll = false) } }, { Text(stringResource(R.string.reader_pages)) })
                 FilterChip(options.scroll, { onChange { it.copy(scroll = true) } }, { Text(stringResource(R.string.reader_scroll)) })
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(stringResource(R.string.reader_show_page_counter))
+                Switch(options.showPageCounter, { value -> onChange { it.copy(showPageCounter = value) } })
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(stringResource(R.string.reader_edge_taps))

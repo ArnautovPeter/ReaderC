@@ -134,18 +134,17 @@ internal fun ReaderScreen(
             }
             val ready = state as? ReaderState.Ready
             val bookProgress = ready?.let { bookProgress(it.positions, location) }
-            if (bookProgress !=
-                null
-            ) {
+            if (bookProgress != null && !controlsVisible) {
                 Surface(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), color = readerPageColor(options, dark)) {
-                    ReaderProgressFooter(bookProgress)
+                    ReaderProgressFooter(bookProgress, color = readerTextColor(options, dark), showCounter = options.showPageCounter)
                 }
             }
             if (controlsVisible) {
                 Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = { controlsVisible = false }) })
                 Surface(
                     Modifier.align(Alignment.TopCenter).fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     shadowElevation = 4.dp,
                 ) {
                     Column {
@@ -159,6 +158,33 @@ internal fun ReaderScreen(
                                     .orEmpty(),
                                 modifier = Modifier.weight(1f),
                                 maxLines = 1,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        }
+                        val author =
+                            ready
+                                ?.publication
+                                ?.metadata
+                                ?.authors
+                                ?.mapNotNull { it.name }
+                                ?.joinToString(", ")
+                                .orEmpty()
+                        if (author.isNotBlank()) {
+                            Text(
+                                author,
+                                Modifier.padding(horizontal = 16.dp),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        ready?.let {
+                            val chapter =
+                                it.publication.readingOrder
+                                    .indexOfFirst { link -> link.url() == location?.href }
+                                    .coerceAtLeast(0) + 1
+                            Text(
+                                stringResource(R.string.reader_chapter, chapter, it.publication.readingOrder.size),
+                                Modifier.padding(horizontal = 16.dp),
+                                style = MaterialTheme.typography.labelSmall,
                             )
                         }
                         FlowRow(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
@@ -169,6 +195,20 @@ internal fun ReaderScreen(
                             ) { Text(stringResource(R.string.reader_contents)) }
                             TextButton(onClick = { controlsVisible = false }) { Text(stringResource(R.string.reader_fullscreen)) }
                         }
+                    }
+                }
+                if (bookProgress != null) {
+                    Surface(
+                        Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(top = 8.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    ) {
+                        ReaderProgressFooter(
+                            bookProgress,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            showCounter = true,
+                            modifier = Modifier.padding(vertical = 12.dp),
+                        )
                     }
                 }
             } else {

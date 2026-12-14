@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.arnautovpeter.readerc.R
@@ -53,24 +54,31 @@ internal fun bookProgress(
 @Composable
 internal fun ReaderProgressFooter(
     progress: BookProgress,
+    color: Color,
+    showCounter: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val color = MaterialTheme.colorScheme.onSurface
     Column(modifier.padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(stringResource(R.string.reader_page_count, progress.page, progress.pages), style = MaterialTheme.typography.labelSmall)
+        if (showCounter) {
+            Text(
+                stringResource(R.string.reader_page_count, progress.page, progress.pages),
+                style = MaterialTheme.typography.titleMedium,
+                color = color,
+            )
+        }
         Canvas(Modifier.fillMaxWidth().height(18.dp)) {
             val inset = 4.dp.toPx()
             val width = (size.width - 2 * inset).coerceAtLeast(0f)
             val y = size.height / 2
-            drawLine(color.copy(alpha = 0.35f), Offset(inset, y), Offset(inset + width, y), 1.dp.toPx())
+            drawLine(color.copy(alpha = 0.6f), Offset(inset, y), Offset(inset + width, y), 1f)
             progress.chapters.filter { it > 0f && it < 1f }.forEach { chapter ->
                 val x = inset + chapter * width
-                drawLine(color.copy(alpha = 0.35f), Offset(x, y - 4.dp.toPx()), Offset(x, y + 4.dp.toPx()), 1.dp.toPx())
+                drawLine(color.copy(alpha = 0.6f), Offset(x, y - 4.dp.toPx()), Offset(x, y + 4.dp.toPx()), 1f)
             }
             for (x in listOf(inset, inset + width)) {
-                drawLine(color.copy(alpha = 0.95f), Offset(x, y - 6.dp.toPx()), Offset(x, y + 6.dp.toPx()), 2.dp.toPx())
+                drawLine(color.copy(alpha = 0.95f), Offset(x, y - 6.dp.toPx()), Offset(x, y + 6.dp.toPx()), 1.5f)
             }
-            drawCircle(color.copy(alpha = 0.95f), 3.dp.toPx(), Offset(inset + progress.fraction * width, y))
+            drawCircle(color.copy(alpha = 0.95f), 4.dp.toPx(), Offset(inset + progress.fraction * width, y))
         }
     }
 }
